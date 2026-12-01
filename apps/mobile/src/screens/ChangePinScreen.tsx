@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changePinSchema, type MeResponse } from '@corecheck/shared';
 import { changePin, RequestFailed } from '../api';
-import { Banner, Button, Field, styles } from '../ui';
-
-const digits = (value: string) => value.replace(/\D/g, '').slice(0, 6);
+import { Banner, Button, PinInput, styles, Wordmark } from '../ui';
 
 /** Replace a temporary PIN before anything else (USR-AC-02). */
 export function ChangePinScreen({
@@ -14,6 +13,7 @@ export function ChangePinScreen({
   me: MeResponse;
   onChanged: (me: MeResponse) => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -43,37 +43,50 @@ export function ChangePinScreen({
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, styles.authContent]}
+      contentContainerStyle={[
+        local.scroll,
+        { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 },
+      ]}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Choose your PIN</Text>
-      <Text style={styles.dimmed}>
-        Welcome, {me.user.firstName}. Replace your temporary PIN with one only
-        you know.
-      </Text>
-      {error && <Banner tone="danger">{error}</Banner>}
-      <Field
-        label="Temporary PIN"
-        value={currentPin}
-        onChangeText={(v) => setCurrentPin(digits(v))}
-        keyboardType="number-pad"
-        secureTextEntry
-      />
-      <Field
-        label="New PIN"
-        value={newPin}
-        onChangeText={(v) => setNewPin(digits(v))}
-        keyboardType="number-pad"
-        secureTextEntry
-      />
-      <Field
-        label="Confirm new PIN"
-        value={confirmPin}
-        onChangeText={(v) => setConfirmPin(digits(v))}
-        keyboardType="number-pad"
-        secureTextEntry
-      />
-      <Button title="Set my PIN" onPress={submit} loading={busy} />
+      <View style={local.column}>
+        <Wordmark width={200} />
+        <View style={styles.gap4}>
+          <Text style={styles.title}>Choose your PIN</Text>
+          <Text style={styles.dimmed}>
+            Welcome, {me.user.firstName}. Replace your temporary PIN with a
+            6-digit PIN only you know.
+          </Text>
+        </View>
+        {error && <Banner tone="danger">{error}</Banner>}
+        <View style={[styles.card, local.form]}>
+          <PinInput
+            label="Temporary PIN"
+            value={currentPin}
+            onChange={setCurrentPin}
+          />
+          <PinInput label="New PIN" value={newPin} onChange={setNewPin} />
+          <PinInput
+            label="Confirm new PIN"
+            value={confirmPin}
+            onChange={setConfirmPin}
+            error={confirmPin.length === 6 && confirmPin !== newPin}
+            onDone={submit}
+          />
+          <Button
+            title="Set my PIN"
+            icon="lock"
+            onPress={submit}
+            loading={busy}
+          />
+        </View>
+      </View>
     </ScrollView>
   );
 }
+
+const local = StyleSheet.create({
+  scroll: { flexGrow: 1, paddingHorizontal: 20 },
+  column: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 20 },
+  form: { gap: 20, padding: 20 },
+});

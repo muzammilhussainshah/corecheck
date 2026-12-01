@@ -1,6 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StatusBar, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StatusBar, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckSummary, MeResponse, PlantDetail } from '@corecheck/shared';
 import * as api from './src/api';
@@ -13,7 +13,7 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { PlantScreen } from './src/screens/PlantScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
 import { syncNow } from './src/sync';
-import { colors, styles } from './src/ui';
+import { colors, LogoMark, styles } from './src/ui';
 
 /**
  * A v4-format id for a queued change or photo. It only needs to be unique
@@ -60,6 +60,11 @@ function App() {
   const [units, setUnits] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(0);
   const [route, setRoute] = useState<Route>({ name: 'list' });
+  /** The plant a check was opened from, so Back returns to it. */
+  const [plantRoute, setPlantRoute] = useState<Extract<
+    Route,
+    { name: 'plant' }
+  > | null>(null);
   const [status, setStatus] = useState<SyncStatus>({
     online: true,
     syncing: false,
@@ -187,10 +192,11 @@ function App() {
           return messageOf(error, 'The check could not be opened.');
         }
       }
+      if (from === 'plant' && route.name === 'plant') setPlantRoute(route);
       setRoute({ name: 'check', id, from });
       return null;
     },
-    [views, refresh],
+    [views, refresh, route],
   );
 
   /** A scanned plant: its details and the checks that can be done now. */
@@ -216,6 +222,26 @@ function App() {
     [],
   );
 
+  /** One step back: a check opened from a plant returns to that plant. */
+  const goBack = useCallback(() => {
+    if (route.name === 'check' && route.from === 'plant' && plantRoute)
+      setRoute(plantRoute);
+    else setRoute({ name: 'list' });
+  }, [route, plantRoute]);
+
+  // Android's Back button moves back inside the app before leaving it.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (!me || me.mustChangePin || route.name === 'list') return false;
+        goBack();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [me, route, goBack]);
+
   const openView = useMemo(
     () =>
       route.name === 'check'
@@ -227,7 +253,8 @@ function App() {
   const content = (() => {
     if (booting) {
       return (
-        <View style={styles.centred}>
+        <View style={[styles.screen, styles.centred, styles.gap16]}>
+          <LogoMark size={72} />
           <ActivityIndicator color={colors.brand} />
         </View>
       );
@@ -282,7 +309,7 @@ function App() {
           view={openView}
           units={units}
           actions={{
-            back: () => setRoute({ name: 'list' }),
+            back: goBack,
             answer: (questionId, value, comment) => {
               void record(() =>
                 db.queueMutation({
