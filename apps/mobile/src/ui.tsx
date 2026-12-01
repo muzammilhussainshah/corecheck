@@ -274,8 +274,8 @@ export const Field = ({
 
 /**
  * Six digit boxes in two groups of three, as on the web sign-in. A hidden
- * field takes the typing; the boxes show the digits, masked unless the eye
- * is pressed.
+ * field takes the typing; the boxes show the digits, masked until "Show PIN"
+ * below them is pressed. `aside` sits opposite that control, e.g. a help link.
  */
 export const PinInput = ({
   label,
@@ -285,6 +285,7 @@ export const PinInput = ({
   error,
   autoFocus,
   onDone,
+  aside,
 }: {
   label: string;
   value: string;
@@ -293,6 +294,7 @@ export const PinInput = ({
   error?: boolean;
   autoFocus?: boolean;
   onDone?: () => void;
+  aside?: ReactNode;
 }) => {
   const input = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
@@ -318,24 +320,14 @@ export const PinInput = ({
             <View style={styles.pinDot} />
           )
         ) : (
-          <Text style={styles.pinPlaceholder}>0</Text>
+          active && <View style={styles.pinCaret} />
         )}
       </View>
     );
   };
   return (
     <View style={styles.field}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.label}>{label}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={visible ? `Hide ${label}` : `Show ${label}`}
-          hitSlop={10}
-          onPress={() => setVisible((current) => !current)}
-        >
-          <Icon name={visible ? 'eyeOff' : 'eye'} color={colors.muted} />
-        </Pressable>
-      </View>
+      <Text style={styles.label}>{label}</Text>
       <Pressable
         accessible={false}
         onPress={() => input.current?.focus()}
@@ -363,6 +355,25 @@ export const PinInput = ({
           style={styles.pinHidden}
         />
       </Pressable>
+      <View style={styles.rowBetween}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={visible ? `Hide ${label}` : `Show ${label}`}
+          hitSlop={10}
+          onPress={() => setVisible((current) => !current)}
+          style={styles.pinToggle}
+        >
+          <Icon
+            name={visible ? 'eyeOff' : 'eye'}
+            size={18}
+            color={colors.brand}
+          />
+          <Text style={styles.pinToggleText}>
+            {visible ? 'Hide PIN' : 'Show PIN'}
+          </Text>
+        </Pressable>
+        {aside}
+      </View>
     </View>
   );
 };
@@ -614,13 +625,17 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pinBoxFilled: { borderColor: colors.brandBorder },
+  pinBoxFilled: {
+    borderColor: colors.brandBorder,
+    backgroundColor: colors.surface,
+  },
   pinBoxActive: {
     borderColor: colors.brand,
+    backgroundColor: colors.surface,
     shadowColor: colors.brand,
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -635,6 +650,14 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.brand,
   },
   pinPlaceholder: { fontSize: 22, color: '#D0D5DD', fontWeight: '500' },
+  pinCaret: {
+    width: 2,
+    height: 24,
+    borderRadius: 1,
+    backgroundColor: colors.brand,
+  },
+  pinToggle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pinToggleText: { fontSize: 14, fontWeight: '600', color: colors.brand },
   pinDash: {
     width: 12,
     height: 2,

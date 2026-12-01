@@ -1,28 +1,9 @@
 import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { customerLoginSchema, type MeResponse } from '@corecheck/shared';
 import { getServer, login, RequestFailed, setServer } from '../api';
-import {
-  Banner,
-  Button,
-  colors,
-  Field,
-  Icon,
-  PinInput,
-  styles,
-  Wordmark,
-} from '../ui';
-
-const hostOf = (url: string) => url.replace(/^https?:\/\//, '');
+import { AuthLayout } from '../AuthLayout';
+import { Banner, Button, colors, Field, PinInput, styles } from '../ui';
 
 export function LoginScreen({
   notice,
@@ -31,11 +12,11 @@ export function LoginScreen({
   notice: string | null;
   onSignedIn: (me: MeResponse) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [server, setServerField] = useState('');
   const [showServer, setShowServer] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -71,105 +52,93 @@ export function LoginScreen({
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <AuthLayout
+      title="Sign in"
+      subtitle="Use the username and PIN your administrator gave you."
+      onLogoLongPress={() => setShowServer((value) => !value)}
+      footer={
+        <Text style={local.footerText}>
+          Your work is saved on this device and syncs automatically.
+        </Text>
+      }
     >
-      <ScrollView
-        contentContainerStyle={[
-          local.scroll,
-          { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={local.column}>
-          <View style={local.brand}>
-            <Wordmark width={200} />
-          </View>
-          <View style={styles.gap4}>
-            <Text style={styles.title}>Welcome back</Text>
-            <Text style={styles.dimmed}>
-              Sign in with the username and PIN your administrator gave you.
-            </Text>
-          </View>
+      {notice && !error && <Banner tone="info">{notice}</Banner>}
+      {error && <Banner tone="danger">{error}</Banner>}
 
-          {notice && !error && <Banner tone="info">{notice}</Banner>}
-          {error && <Banner tone="danger">{error}</Banner>}
+      <Field
+        label="Username"
+        icon="user"
+        placeholder="e.g. jsmith42"
+        value={username}
+        onChangeText={(value) => {
+          setUsername(value);
+          setError(null);
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username"
+        returnKeyType="next"
+      />
 
-          <View style={[styles.card, local.form]}>
-            <Field
-              label="Username"
-              icon="user"
-              placeholder="Enter your username"
-              value={username}
-              onChangeText={(value) => {
-                setUsername(value);
-                setError(null);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="username"
-              returnKeyType="next"
-            />
-            <PinInput
-              label="PIN"
-              value={pin}
-              onChange={(value) => {
-                setPin(value);
-                setError(null);
-              }}
-              error={!!error}
-              onDone={submit}
-            />
-            <Button
-              title="Sign in"
-              icon="lock"
-              onPress={submit}
-              loading={busy}
-            />
-          </View>
+      <PinInput
+        label="PIN"
+        value={pin}
+        onChange={(value) => {
+          setPin(value);
+          setError(null);
+        }}
+        error={!!error}
+        onDone={submit}
+        aside={
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => setShowHelp((value) => !value)}
+          >
+            <Text style={local.help}>Forgot PIN?</Text>
+          </Pressable>
+        }
+      />
 
-          <View style={local.server}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showServer }}
-              onPress={() => setShowServer((value) => !value)}
-              style={local.serverToggle}
-              hitSlop={6}
-            >
-              <Icon name="server" size={16} color={colors.muted} />
-              <Text style={styles.small} numberOfLines={1}>
-                {showServer ? 'Hide server' : `Server: ${hostOf(server)}`}
-              </Text>
-            </Pressable>
-            {showServer && (
-              <Field
-                label="Server address"
-                value={server}
-                onChangeText={setServerField}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                hint="Only change this if your administrator asks you to."
-              />
-            )}
-          </View>
+      {showHelp && (
+        <Banner tone="info">
+          Ask your administrator to reset your PIN. You will choose a new one
+          the next time you sign in.
+        </Banner>
+      )}
+
+      <Button
+        title="Sign in"
+        icon="lock"
+        onPress={submit}
+        loading={busy}
+        disabled={!username.trim() || pin.length < 6}
+      />
+
+      {showServer && (
+        <View style={local.server}>
+          <Field
+            label="Server address"
+            icon="server"
+            value={server}
+            onChangeText={setServerField}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            hint="Only change this if your administrator asks you to."
+          />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      )}
+    </AuthLayout>
   );
 }
 
 const local = StyleSheet.create({
-  scroll: { flexGrow: 1, paddingHorizontal: 20 },
-  column: { width: '100%', maxWidth: 460, alignSelf: 'center', gap: 20 },
-  brand: { alignItems: 'flex-start', marginBottom: 12 },
-  form: { gap: 20, padding: 20 },
-  server: { gap: 12, marginTop: 4 },
-  serverToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'center',
+  help: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  server: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 16,
   },
+  footerText: { ...StyleSheet.flatten(styles.small), textAlign: 'center' },
 });
