@@ -1,15 +1,17 @@
 import { Platform } from 'react-native';
 import * as Keychain from 'react-native-keychain';
 import {
+  type AnswerValue,
   type ApiError,
   type ChangePinInput,
+  type CheckDetail,
+  type CheckSummary,
   ERROR_CODES,
   type LoginResponse,
   type MeResponse,
-  type PocEvidence,
-  type PocMutation,
-  type PocPullResponse,
-  type PocPushResponse,
+  type MobileSyncResponse,
+  type Paginated,
+  type PlantDetail,
 } from '@corecheck/shared';
 import { getSetting, setSetting } from './db';
 
@@ -123,32 +125,74 @@ export const logout = async () => {
   await clearToken();
 };
 
-export const pull = () => request<PocPullResponse>('/poc/sync');
+// ------------------------------------------------------------ inspections
 
-export const push = (mutations: PocMutation[]) =>
-  request<PocPushResponse>('/poc/sync', {
-    method: 'POST',
-    body: JSON.stringify({ mutations }),
+/** The checks to keep on the device, plus any it already tracks (MOB-003). */
+export const mobileSync = (ids: string[]) =>
+  request<MobileSyncResponse>(
+    `/mobile/checks${ids.length ? `?ids=${ids.join(',')}` : ''}`,
+  );
+
+export const check = (id: string) => request<CheckDetail>(`/checks/${id}`);
+
+export const saveAnswers = (
+  checkId: string,
+  answers: Array<{
+    questionId: string;
+    value: AnswerValue;
+    comment: string | null;
+    answeredAt: string;
+  }>,
+) =>
+  request<CheckDetail>(`/checks/${checkId}/answers`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      answers: answers.map((answer) => ({
+        ...answer,
+        comment: answer.comment ?? undefined,
+      })),
+    }),
   });
 
-export const uploadPhoto = (photo: {
+export const submit = (checkId: string) =>
+  request<CheckDetail>(`/checks/${checkId}/submit`, { method: 'POST' });
+
+/** Sends a photo; its device id lets a resend be stored once. */
+export const uploadFile = (file: {
   id: string;
   checkId: string;
-  questionKey: string;
+  questionId: string;
   uri: string;
-  capturedAt: string;
+  fileName: string;
+  mime: string;
 }) => {
   const form = new FormData();
-  form.append('id', photo.id);
-  form.append('questionKey', photo.questionKey);
-  form.append('capturedAt', photo.capturedAt);
+  form.append('clientId', file.id);
   form.append('file', {
-    uri: photo.uri,
-    type: 'image/jpeg',
-    name: `${photo.id}.jpg`,
+    uri: file.uri,
+    type: file.mime,
+    name: file.fileName,
   } as unknown as Blob);
-  return request<PocEvidence>(`/poc/checks/${photo.checkId}/evidence`, {
-    method: 'POST',
-    body: form,
-  });
+  return request<CheckDetail>(
+    `/checks/${file.checkId}/questions/${encodeURIComponent(file.questionId)}/evidence`,
+    { method: 'POST', body: form },
+  );
+};
+
+/** The plant a scanned QR code names, if the user may see it (PLT-AC-04). */
+export const plantByQr = (token: string) =>
+  request<{ id: string }>(`/plants/qr/${encodeURIComponent(token)}`);
+
+export const plant = (id: string) => request<PlantDetail>(`/plants/${id}`);
+
+/** The plant's checks that can be worked on now. */
+export const plantChecks = async (plantId: string): Promise<CheckSummary[]> => {
+  const [due, overdue] = await Promise.all(
+    (['due', 'overdue'] as const).map((view) =>
+      request<Paginated<CheckSummary>>(
+        `/checks?plantId=${plantId}&view=${view}&pageSize=50`,
+      ),
+    ),
+  );
+  return [...overdue!.items, ...due!.items];
 };

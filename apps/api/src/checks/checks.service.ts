@@ -14,6 +14,7 @@ import {
   ERROR_CODES,
   type FieldError,
   type IdName,
+  type MobileSyncResponse,
   type listChecksQuerySchema,
   type Paginated,
   type PermissionCode,
@@ -318,6 +319,50 @@ export class ChecksService {
     };
   }
 
+  /**
+   * What the mobile app keeps for offline use (MOB-003): every check the
+   * user can work on now (assigned to them, their team or discipline) and
+   * any others it already holds that they may still work on, e.g. opened
+   * from a QR code. A check missing from the answer is removed from the
+   * device, so revoked access ends there too (MOB-AC-03).
+   */
+  async forDevice(
+    auth: CustomerAuth,
+    extraIds: string[],
+  ): Promise<MobileSyncResponse> {
+    this.require(auth, 'checks.view');
+    const ids = new Set<string>();
+    for (let page = 1; page <= 4; page += 1) {
+      const result = await this.list(auth, {
+        view: 'mine',
+        page,
+        pageSize: 50,
+        failed: false,
+        withDefects: false,
+      });
+      for (const item of result.items) ids.add(item.id);
+      if (page * 50 >= result.total) break;
+    }
+    for (const id of extraIds) {
+      const check = await this.db.findOneBy(CheckEntity, { id });
+      if (!check || !WORKABLE.includes(check.status)) continue;
+      try {
+        const loaded = await this.loadVisible(auth, id);
+        if (!this.workProblem(auth, loaded)) ids.add(id);
+      } catch {
+        // Out of scope now: left out, so the device forgets it.
+      }
+    }
+    const checks: CheckDetail[] = [];
+    for (const id of ids) checks.push(await this.get(auth, id));
+    const meters = (await this.db.find(MeterTypeEntity)).map((meter) => ({
+      id: meter.id,
+      name: meter.name,
+      unit: meter.unit,
+    }));
+    return { checks, meters, serverTime: this.clock.now().toISOString() };
+  }
+
   // ------------------------------------------------------- assign and plan
 
   /** Assigns a check outside any schedule (SCH-004). */
@@ -579,6 +624,22 @@ export class ChecksService {
       const value = answer.value === '' ? null : answer.value;
       const comment = answer.comment || null;
       const current = existing.get(answer.questionId);
+      // Work done offline keeps the time it was done on the device (MOB-005),
+      // never later than now nor before the check existed.
+      const at = answer.answeredAt
+        ? new Date(
+            Math.min(
+              now.getTime(),
+              Math.max(
+                new Date(answer.answeredAt).getTime(),
+                check.createdAt.getTime(),
+              ),
+            ),
+          )
+        : now;
+      // Of two answers to one question the newer stands: an offline answer
+      // older than one already given does not replace it.
+      if (current && answer.answeredAt && current.answeredAt > at) continue;
       if (
         (current?.value ?? null) === value &&
         (current?.comment ?? null) === comment
@@ -594,7 +655,7 @@ export class ChecksService {
         value,
         comment,
         changedBy: auth.userId,
-        changedAt: now,
+        changedAt: at,
         afterSubmission,
         reason: afterSubmission ? input.reason! : null,
       });
@@ -614,7 +675,7 @@ export class ChecksService {
           value,
           comment,
           answeredBy: auth.userId,
-          answeredAt: now,
+          answeredAt: at,
         },
         ['checkId', 'questionId'],
       );
@@ -650,8 +711,15 @@ export class ChecksService {
     id: string,
     questionId: string,
     upload: UploadedFile,
+    clientId?: string,
   ): Promise<CheckDetail> {
     const loaded = await this.loadVisible(auth, id);
+    // A file the mobile app sends again after a lost reply is kept once.
+    if (
+      clientId &&
+      (await this.db.countBy(CheckEvidenceEntity, { checkId: id, clientId }))
+    )
+      return this.get(auth, id);
     this.ensureWorkable(auth, loaded);
     const { check, plant, version } = loaded;
     if (!version.questions.some((question) => question.id === questionId))
@@ -661,6 +729,7 @@ export class ChecksService {
       orgId: this.tenantDb.orgId,
       checkId: id,
       questionId,
+      clientId: clientId ?? null,
       storagePath: 'pending',
       fileName: file.fileName,
       contentType: file.contentType,

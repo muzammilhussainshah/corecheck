@@ -74,5 +74,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>CoreCheck uses the camera to photograph check evidence and to scan plant QR codes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CoreCheck lets you choose existing photos as check evidence.</string>
 </dict>
 </plist>

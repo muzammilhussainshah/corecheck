@@ -3,14 +3,14 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Branch: `milestone3`. Scope: FRD sections 10, 11, 12, 13 (+ 21 agar mobile M3 mein ho).
 
-**Abhi:** Milestone 3 ka code mukammal ✅ (Phase 1–4 + 6). Baqi: mobile (Phase 5, faisla aap ka) aur staging deploy.
+**Abhi:** Milestone 3 ka code mukammal ✅ (Phase 1–6, mobile samet). Baqi: staging deploy.
 
 ---
 
 ## Faisle baqi (shuru karne se pehle / dauran)
 
 - [ ] ITDR Milestone 3 ka scope paste karke is list se milana (ITDR nahi mila; FRD 10–13 se banaya)
-- [ ] Mobile offline checks (Phase 5) M3 mein hain ya alag milestone mein — abhi nahi bana
+- [x] Mobile inspection execution aur app mein QR scan M3 mein hain (customer ne ITDR se confirm kiya) — bana diye
 - [x] Notifications: abhi sirf in-app (bell); email/push notifications milestone mein — records tayyar hain
 - [x] Reception alag rakha; template engine (single-selection, follow-up, defect trigger) dono mein chalta hai
 
@@ -96,16 +96,16 @@ Branch: `milestone3`. Scope: FRD sections 10, 11, 12, 13 (+ 21 agar mobile M3 me
 - [x] Web: Plant profile ka Defects tab
 - [x] Tests: defects (DEF-AC-01 se 05, separation, override, scope)
 
-## Phase 5 — Mobile app par checks (FRD 21) — *agar M3 mein ho*
+## Phase 5 — Mobile app par checks (FRD 12, 21)
 
-- [ ] PoC sync ki jagah asli checks: scope ke checks / tasks khud download (MOB-003)
-- [ ] Offline jawab, comments, photos, meter readings (MOB-004)
-- [ ] Local waqt + user attribution; connection wapas aane par auto sync (MOB-005)
-- [ ] Conflict: pehli submission jeete, doosre ko saaf message (MOB-006/007, MOB-AC-04)
-- [ ] Offline evidence sahi sawal se juda rahe (MOB-AC-02)
-- [ ] Access revoke → agli sync par rok (MOB-AC-03)
-- [ ] Defects dekhna mobile par
-- [ ] Tests: mobile model + sync
+- [x] PoC sync ki jagah asli checks: scope ke checks / tasks khud download (MOB-003)
+- [x] Offline jawab, comments, photos, meter readings (MOB-004)
+- [x] Local waqt + user attribution; connection wapas aane par auto sync (MOB-005)
+- [x] Conflict: pehli submission jeete, doosre ko saaf message (MOB-006/007, MOB-AC-04)
+- [x] Offline evidence sahi sawal se juda rahe (MOB-AC-02)
+- [x] Access revoke → agli sync par rok (MOB-AC-03)
+- [x] Defects dekhna mobile par
+- [x] Tests: mobile model + sync
 
 ## Phase 6 — Testing aur delivery
 
@@ -159,4 +159,5 @@ Branch: `milestone3`. Scope: FRD sections 10, 11, 12, 13 (+ 21 agar mobile M3 me
   - Dashboard (FRD 6): due today/week/month, overdue, review, 7 din ke failed aur Defect wale checks, severity ke hisaab se Defects (Critical alag, icon + text), plant Online/Offline aur reception, documents ke masle, haal ke mukammal checks (plant, type, kis ne, kab, result), haal ki plant status tabdeeliyan. Har number click par wahi filtered list kholta hai aur gintiyan list se barabar hain (test se sabit).
   - Checks aur Defects list ka CSV export usi filter aur scope ke saath (LST-004).
   - Defect close hone par notification (NTF-005).
+- **Mobile (customer ke message ke baad):** mobile app ab M1 demo ki jagah asli checks chalata hai: login ke baad "My checks" (assigned/team/discipline), har sawal ki type, follow-up sawal, comment, photo (camera/gallery, GPS ke baghair), submit se pehle wahi jaanch jo API karti hai, offline save + outbox + auto sync (device ka waqt, photo dobara bhejne par ek hi baar), "already submitted" ka saaf message, access hatne par checks device se hat jate hain, aur camera se plant ka QR scan (ya code type karna) → plant aur us ke due checks. API: `/mobile/checks`, answers par device time, evidence par clientId. Tests: 5 API integration + 6 mobile unit tests. Web se "Mobile sync demo" ka button hataya.
 

@@ -2,8 +2,7 @@
 
 import { Button, Group, SegmentedControl, Select, SimpleGrid } from '@mantine/core';
 import { useDisclosure, useDebouncedValue } from '@mantine/hooks';
-import { IconDeviceMobile, IconDownload, IconPlus, IconX } from '@tabler/icons-react';
-import Link from 'next/link';
+import { IconDownload, IconPlus, IconX } from '@tabler/icons-react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
@@ -130,16 +129,6 @@ export default function ChecksPage() {
         description="Operational, technical and maintenance checks at your sites, and Defect verifications."
         actions={
           <>
-            {can('plant.view') && (
-              <Button
-                variant="subtle"
-                leftSection={<IconDeviceMobile size={16} />}
-                component={Link}
-                href="/checks/mobile-sync"
-              >
-                Mobile sync demo
-              </Button>
-            )}
             {can('reports.export') && (
               <Button
                 variant="default"

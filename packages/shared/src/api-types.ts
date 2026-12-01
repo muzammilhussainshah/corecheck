@@ -1138,3 +1138,15 @@ export interface DashboardSummary {
     at: string;
   }>;
 }
+
+// ------------------------------------------------------------ mobile app
+
+/**
+ * What the mobile app downloads for use offline (MOB-003): the checks the
+ * user can work on now, in full, and the meter types their questions read.
+ */
+export interface MobileSyncResponse {
+  checks: CheckDetail[];
+  meters: Array<{ id: string; name: string; unit: string }>;
+  serverTime: string;
+}

@@ -268,6 +268,25 @@ Migration `1761700000000-checks-and-defects.ts`.
   filters from the address so they can be changed or cleared there.
 - **List exports (LST-004).** Checks and Defects lists export as CSV from
   the same query, filters and scope (`reports.export`), audited.
+- **Mobile inspections (FRD 12, FRD 21).** The native app replaces the
+  Milestone 1 proof of concept. It downloads, through `GET /mobile/checks`,
+  every check the user can work on (assigned to them, their team or
+  discipline) in full, plus any it already holds that they may still work on,
+  e.g. opened from a QR code; a check the server no longer sends is removed
+  from the device (MOB-AC-03). All question types, conditional follow-ups,
+  comments and photos are answered on the device and saved locally first;
+  submission is checked against the same rules the API uses
+  (`evaluateAnswers`, now in the shared package). An outbox sends work in
+  order when a connection exists: answers carry the device time they were
+  given (the newer of two answers to one question stands, a future time is
+  never recorded), photos carry the device's id so a resend is stored once,
+  and a refused submission (`ALREADY_SUBMITTED`, a returned check, removed
+  access) is shown to the user and its queued work dropped (MOB-006/007).
+  Scanning a plant's QR code (`react-native-camera-kit`; the code can also
+  be typed) resolves the plant through `GET /plants/qr/:token`, which keeps
+  the scope check, and lists its due and overdue checks. Migration
+  `1761900000000-check-evidence-client-id.ts`. Encryption of the device
+  database and background sync remain Milestone 4 hardening.
 - **Notifications.** In-app only (`notifications` table, header bell):
   check due/assigned, overdue, returned, awaiting review, Defect raised,
   assigned and closed, verification awaiting approval, no separate approver. Email and
@@ -298,12 +317,17 @@ Migration `1761700000000-checks-and-defects.ts`.
 | Template import: preview, correction, Drafts only (ITM-001..003)       | `template-imports.int-spec.ts`, browser test                             |
 | Dashboard counts equal their lists, scoped, in the org time zone (DSH-AC-01..03) | `checks.int-spec.ts`, `checks-isolation.int-spec.ts`, browser test |
 | List exports use the list's filters and scope (LST-004)                | `checks.int-spec.ts`                                                     |
+| Mobile: checks downloaded for the user, kept while workable, removed when access ends (MOB-003, MOB-AC-03) | `mobile-checks.int-spec.ts` |
+| Mobile: offline answers keep device time; newer answer stands (MOB-005) | `mobile-checks.int-spec.ts` |
+| Mobile: evidence stays with its question; a resend is kept once (MOB-AC-02) | `mobile-checks.int-spec.ts` |
+| Mobile: a later conflicting submission is refused with a clear message (MOB-AC-04) | `mobile-checks.int-spec.ts`, mobile `model.test.ts` |
+| Mobile: QR scan finds the plant and its checks within scope (PLT-AC-04) | `mobile-checks.int-spec.ts`, mobile `model.test.ts` |
 
 ## 17. Milestone 3 items open
 
 | Item                         | Status                                                                                                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile app (FRD 21)          | The mobile app still runs the Milestone 1 offline-sync proof of concept (web: Checks › Mobile sync demo). Completing real checks offline on the phone is not built; confirm whether it belongs to Milestone 3 or the mobile milestone. |
+| Mobile hardening (M4)        | Encrypting the device database (SQLCipher) and background sync, per section 6. |
 | Email and push notifications | In-app only; overdue and approval alerts are recorded so Brevo email and push can send them later (NTF-002).                                                                           |
 | Staging sign-off             | Run `db:migrate` on staging; set `SCHEDULE_SWEEP_MINUTES` if 15 minutes is not wanted.                                                                                                  |
 | Reports (FRD 18)             | The standard reports (Check History, Defect Register and the others) are not built; the Reports page is a placeholder. The Checks and Defects lists export as CSV with their filters. Confirm the reports milestone. |

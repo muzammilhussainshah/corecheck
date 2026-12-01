@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -20,6 +21,8 @@ import {
   createCheckSchema,
   listChecksQuerySchema,
   MAX_DOCUMENT_BYTES,
+  mobileSyncQuerySchema,
+  type MobileSyncResponse,
   type Paginated,
   reasonSchema,
   rescheduleCheckSchema,
@@ -128,8 +131,24 @@ export class ChecksController {
     @IdParam('Check') id: string,
     @Param('questionId') questionId: string,
     @UploadedFile() upload: Upload,
+    @Body() body: { clientId?: unknown } | undefined,
   ): Promise<CheckDetail> {
-    return this.checks.addEvidence(auth, id, questionId, upload);
+    const clientId =
+      typeof body?.clientId === 'string' && /^[\w-]{8,64}$/.test(body.clientId)
+        ? body.clientId
+        : undefined;
+    return this.checks.addEvidence(auth, id, questionId, upload, clientId);
+  }
+
+  /** Checks for the mobile app to keep for offline work (MOB-003). */
+  @Get('mobile/checks')
+  @RequirePermissions('checks.view')
+  mobileChecks(
+    @CurrentAuth() auth: CustomerAuth,
+    @ValidQuery(mobileSyncQuerySchema)
+    query: z.output<typeof mobileSyncQuerySchema>,
+  ): Promise<MobileSyncResponse> {
+    return this.checks.forDevice(auth, query.ids);
   }
 
   @Post('checks/:id/evidence/:evidenceId/remove')

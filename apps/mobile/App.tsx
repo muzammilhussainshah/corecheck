@@ -2,20 +2,22 @@ import NetInfo from '@react-native-community/netinfo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import type { MeResponse } from '@corecheck/shared';
+import type { CheckSummary, MeResponse, PlantDetail } from '@corecheck/shared';
 import * as api from './src/api';
 import * as db from './src/db';
-import { buildView, type CheckView } from './src/model';
+import { buildView, type CheckView, type Rejection } from './src/model';
 import { ChangePinScreen } from './src/screens/ChangePinScreen';
 import { CheckScreen } from './src/screens/CheckScreen';
 import { ChecksScreen, type SyncStatus } from './src/screens/ChecksScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { PlantScreen } from './src/screens/PlantScreen';
+import { ScanScreen } from './src/screens/ScanScreen';
 import { syncNow } from './src/sync';
 import { colors, styles } from './src/ui';
 
 /**
- * A v4-format id for a queued change. It only needs to be unique per device
- * (the server uses it to recognise a resend), not unpredictable.
+ * A v4-format id for a queued change or photo. It only needs to be unique
+ * per device (the server uses it to recognise a resend), not unpredictable.
  */
 const HEX = '0123456789abcdef';
 const newId = (): string =>
@@ -25,24 +27,39 @@ const newId = (): string =>
       : '89ab'[Math.floor(Math.random() * 4)]!,
   );
 
+type Route =
+  | { name: 'list' }
+  | { name: 'check'; id: string; from: 'list' | 'plant' }
+  | { name: 'scan' }
+  | {
+      name: 'plant';
+      plant: PlantDetail;
+      checks: CheckSummary[];
+      problem: string | null;
+    };
+
+const messageOf = (error: unknown, fallback: string): string =>
+  error instanceof api.RequestFailed
+    ? error.offline
+      ? 'No connection. Try again when you are online.'
+      : error.error.message
+    : fallback;
+
 /**
- * The offline-sync proof of concept app (Milestone 1). Work is written to the
- * local database first and synchronised whenever a connection is available,
- * so a check can be completed with no signal at all (MOB-AC-01).
+ * The CoreCheck inspection app (FRD 12, FRD 21). The user's checks are kept
+ * on the device; answers and photos are saved there first and synchronised
+ * whenever a connection is available, so a check can be completed with no
+ * signal at all (MOB-AC-01). A plant's QR code opens its checks.
  */
 function App() {
   const [booting, setBooting] = useState(true);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [views, setViews] = useState<CheckView[]>([]);
+  const [rejections, setRejections] = useState<Rejection[]>([]);
+  const [units, setUnits] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(0);
-  const [openId, setOpenId] = useState<string | null>(null);
-  /** Keeps the last signed-in profile so the app can start offline. */
-  const signIn = useCallback(async (profile: MeResponse) => {
-    await db.setSetting('me', JSON.stringify(profile));
-    setMe(profile);
-  }, []);
-
+  const [route, setRoute] = useState<Route>({ name: 'list' });
   const [status, setStatus] = useState<SyncStatus>({
     online: true,
     syncing: false,
@@ -50,36 +67,36 @@ function App() {
     message: null,
   });
 
+  /** Keeps the last signed-in profile so the app can start offline. */
+  const signIn = useCallback(async (profile: MeResponse) => {
+    await db.setSetting('me', JSON.stringify(profile));
+    setMe(profile);
+  }, []);
+
   const refresh = useCallback(async () => {
-    const [checks, answers, photos, rejections, submits, outbox] =
+    const [checks, answers, files, outbox, refused, meterTypes] =
       await Promise.all([
         db.loadChecks(),
         db.loadAnswers(),
-        db.loadPhotos(),
-        db.loadRejections(),
-        db.queuedSubmits(),
+        db.loadFiles(),
         db.loadOutbox(),
+        db.loadRejections(),
+        db.meters(),
       ]);
     setViews(
-      checks.map((check) =>
-        buildView(
-          check,
-          answers,
-          photos,
-          submits.has(check.id),
-          rejections.find((r) => r.checkId === check.id) ?? null,
-        ),
-      ),
+      checks.map((check) => buildView(check, answers, files, outbox, refused)),
     );
-    setPending(
-      outbox.length + photos.filter((photo) => !photo.uploaded).length,
+    setRejections(refused);
+    setUnits(
+      Object.fromEntries(meterTypes.map((meter) => [meter.id, meter.unit])),
     );
+    setPending(outbox.length + files.filter((file) => !file.uploaded).length);
   }, []);
 
   const endSession = useCallback(async (message: string) => {
     await api.clearToken();
     setMe(null);
-    setOpenId(null);
+    setRoute({ name: 'list' });
     setNotice(
       `${message} Work on this device is kept and will sync after you sign in.`,
     );
@@ -96,7 +113,7 @@ function App() {
         lastSyncedAt: new Date(),
         message:
           removed > 0
-            ? `${removed} check${removed === 1 ? ' was' : 's were'} removed: you no longer have access.`
+            ? `${removed} check${removed === 1 ? ' was' : 's were'} removed from this device: submitted elsewhere, reassigned, or no longer in your sites.`
             : null,
       }));
     } catch (error) {
@@ -125,7 +142,6 @@ function App() {
             if (saved) setMe(JSON.parse(saved) as MeResponse);
             setStatus((current) => ({ ...current, online: false }));
           } else if (error instanceof api.RequestFailed && error.sessionEnded) {
-            // Tell them why, e.g. a sign-in on another device ended it.
             await endSession(error.error.message);
           } else {
             await api.clearToken();
@@ -147,6 +163,7 @@ function App() {
     });
   }, [me, sync]);
 
+  /** Saves a change on the device, shows it, then tries to send it. */
   const record = useCallback(
     async (change: () => Promise<unknown>) => {
       await change();
@@ -156,9 +173,55 @@ function App() {
     [refresh, sync],
   );
 
+  /** Opens a check, fetching and keeping it first if it is not on the device. */
+  const openCheck = useCallback(
+    async (id: string, from: 'list' | 'plant'): Promise<string | null> => {
+      if (!views.some((view) => view.check.id === id)) {
+        try {
+          const check = await api.check(id);
+          if (!check.capabilities.answer)
+            return 'You cannot work on this check: it is not due yet, is assigned to someone else, or is already submitted.';
+          await db.saveCheck(check);
+          await refresh();
+        } catch (error) {
+          return messageOf(error, 'The check could not be opened.');
+        }
+      }
+      setRoute({ name: 'check', id, from });
+      return null;
+    },
+    [views, refresh],
+  );
+
+  /** A scanned plant: its details and the checks that can be done now. */
+  const findPlant = useCallback(
+    async (token: string): Promise<string | null> => {
+      try {
+        const { id } = await api.plantByQr(token);
+        const [plant, checks] = await Promise.all([
+          api.plant(id),
+          api.plantChecks(id),
+        ]);
+        setRoute({ name: 'plant', plant, checks, problem: null });
+        return null;
+      } catch (error) {
+        if (
+          error instanceof api.RequestFailed &&
+          error.error.statusCode === 404
+        )
+          return 'This plant was not found, or is not at one of your sites.';
+        return messageOf(error, 'The plant could not be found.');
+      }
+    },
+    [],
+  );
+
   const openView = useMemo(
-    () => views.find((view) => view.check.id === openId) ?? null,
-    [views, openId],
+    () =>
+      route.name === 'check'
+        ? (views.find((view) => view.check.id === route.id) ?? null)
+        : null,
+    [views, route],
   );
 
   const content = (() => {
@@ -189,36 +252,66 @@ function App() {
           }}
         />
       );
-    if (openView) {
+    if (route.name === 'scan')
+      return (
+        <ScanScreen
+          online={status.online}
+          onToken={findPlant}
+          onBack={() => setRoute({ name: 'list' })}
+        />
+      );
+    if (route.name === 'plant')
+      return (
+        <PlantScreen
+          plant={route.plant}
+          checks={route.checks}
+          problem={route.problem}
+          onBack={() => setRoute({ name: 'list' })}
+          onOpen={(id) => {
+            void openCheck(id, 'plant').then((problem) => {
+              if (problem) setRoute({ ...route, problem });
+            });
+          }}
+        />
+      );
+    if (route.name === 'check' && openView) {
       const checkId = openView.check.id;
       return (
         <CheckScreen
           key={checkId}
           view={openView}
+          units={units}
           actions={{
-            back: () => setOpenId(null),
-            answer: (questionKey, value) => {
+            back: () => setRoute({ name: 'list' }),
+            answer: (questionId, value, comment) => {
               void record(() =>
                 db.queueMutation({
                   id: newId(),
                   type: 'answer',
                   checkId,
-                  questionKey,
+                  questionId,
                   value,
+                  comment,
                   answeredAt: new Date().toISOString(),
                 }),
               );
             },
-            addPhoto: (uri) => {
+            addFile: (questionId, asset) => {
+              const id = newId();
               void record(() =>
-                db.addPhoto({
-                  id: newId(),
+                db.addFile({
+                  id,
                   checkId,
-                  questionKey: 'photo',
-                  uri,
+                  questionId,
+                  uri: asset.uri!,
+                  fileName: asset.fileName ?? `${id}.jpg`,
+                  mime: asset.type ?? 'image/jpeg',
                   capturedAt: new Date().toISOString(),
                 }),
               );
+            },
+            removeFile: (id) => {
+              void record(() => db.removeFile(id));
             },
             submit: () => {
               void record(() =>
@@ -230,6 +323,9 @@ function App() {
                 }),
               );
             },
+            dismissRejection: () => {
+              void record(() => db.dismissRejection(checkId));
+            },
           }}
         />
       );
@@ -237,16 +333,24 @@ function App() {
     return (
       <ChecksScreen
         views={views}
+        rejections={rejections}
         status={status}
         pending={pending}
         userName={`${me.user.firstName} ${me.user.lastName}`}
-        onOpen={setOpenId}
+        onOpen={(id) => {
+          void openCheck(id, 'list');
+        }}
+        onScan={() => setRoute({ name: 'scan' })}
         onSync={() => {
           void sync();
+        }}
+        onDismiss={(checkId) => {
+          void record(() => db.dismissRejection(checkId));
         }}
         onSignOut={async () => {
           await api.logout();
           setMe(null);
+          setRoute({ name: 'list' });
           setNotice('You have signed out.');
         }}
       />

@@ -980,6 +980,11 @@ export const saveCheckAnswersSchema = z.object({
         questionId: z.string().min(1).max(40),
         value: answerValue,
         comment: optionalText('Comment', 1000),
+        /**
+         * When it was answered on the device, for work done offline (MOB-005).
+         * The newer of two answers to one question is kept.
+         */
+        answeredAt: z.iso.datetime({ offset: true }).optional(),
       }),
     )
     .max(200),
@@ -1279,3 +1284,16 @@ export const pocEvidenceFieldsSchema = z.object({
   questionKey: z.enum(POC_QUESTION_KEYS),
   capturedAt: z.iso.datetime({ offset: true }),
 });
+
+/** Checks the mobile app also keeps, e.g. opened from a QR code. */
+export const mobileSyncQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(4000)
+    .optional()
+    .transform((value) =>
+      [...new Set((value ?? '').split(',').filter(Boolean))].slice(0, 100),
+    )
+    .pipe(z.array(z.uuid())),
+});
+export type MobileSyncQuery = z.input<typeof mobileSyncQuerySchema>;

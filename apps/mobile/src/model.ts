@@ -1,101 +1,218 @@
 import {
-  POC_QUESTIONS,
-  type PocCheck,
-  type PocMutationResult,
-  type PocQuestionKey,
+  type AnswerValue,
+  type CheckDetail,
+  type CheckEvidence,
+  evaluateAnswers,
+  questionVisible,
+  type TemplateQuestion,
 } from '@corecheck/shared';
 
 /**
- * Pure rules of the offline proof of concept, kept free of React Native so
- * they can be unit-tested: what the device shows for a check, whether it can
- * be submitted, and what to do with each sync outcome.
+ * Pure rules of the mobile inspection app, kept free of React Native so they
+ * can be unit-tested: what the device shows for a check, what stops it being
+ * submitted (the same rules the API enforces), how queued work is sent, and
+ * how a scanned QR code names a plant.
  */
 
+/** An answer given on this device and not yet confirmed by the server. */
 export interface LocalAnswer {
   checkId: string;
-  questionKey: PocQuestionKey;
-  value: string;
+  questionId: string;
+  value: AnswerValue;
+  comment: string | null;
+  /** Device time it was given (MOB-005). */
   answeredAt: string;
 }
 
-export interface LocalPhoto {
+/** A photo taken on this device for a question. */
+export interface LocalFile {
   id: string;
   checkId: string;
-  questionKey: PocQuestionKey;
+  questionId: string;
   uri: string;
+  fileName: string;
+  mime: string;
   capturedAt: string;
   uploaded: boolean;
 }
 
+/** Something the server refused, kept to show the user (MOB-007). */
 export interface Rejection {
   checkId: string;
+  ref: string;
   message: string;
+  at: string;
 }
 
+export type Mutation =
+  | {
+      id: string;
+      type: 'answer';
+      checkId: string;
+      questionId: string;
+      value: AnswerValue;
+      comment: string | null;
+      answeredAt: string;
+    }
+  | { id: string; type: 'submit'; checkId: string; submittedAt: string };
+
 export interface CheckView {
-  check: PocCheck;
-  /** Value per question: the local (unsynced) answer wins over the server's. */
-  answers: Partial<Record<PocQuestionKey, string>>;
-  photos: LocalPhoto[];
-  hasServerPhoto: boolean;
-  /** Submitted on this device, waiting to reach the server. */
+  check: CheckDetail;
+  /** Value and comment per question: a local answer wins over the server's. */
+  answers: Record<string, { value: AnswerValue; comment: string | null }>;
+  /** Photos taken here and not yet uploaded. */
+  localFiles: LocalFile[];
+  /** Files the server already holds. */
+  serverFiles: CheckEvidence[];
   submitQueued: boolean;
   pendingChanges: number;
   rejection: Rejection | null;
 }
 
 export const buildView = (
-  check: PocCheck,
+  check: CheckDetail,
   local: LocalAnswer[],
-  photos: LocalPhoto[],
-  submitQueued: boolean,
-  rejection: Rejection | null,
+  files: LocalFile[],
+  outbox: Mutation[],
+  rejections: Rejection[],
 ): CheckView => {
   const answers: CheckView['answers'] = {};
   for (const answer of check.answers)
-    answers[answer.questionKey] = answer.value;
+    answers[answer.questionId] = {
+      value: answer.value,
+      comment: answer.comment,
+    };
   const mine = local.filter((answer) => answer.checkId === check.id);
-  for (const answer of mine) answers[answer.questionKey] = answer.value;
-  const myPhotos = photos.filter((photo) => photo.checkId === check.id);
+  for (const answer of mine)
+    answers[answer.questionId] = {
+      value: answer.value,
+      comment: answer.comment,
+    };
+  const localFiles = files.filter(
+    (file) => file.checkId === check.id && !file.uploaded,
+  );
+  const queued = outbox.filter((mutation) => mutation.checkId === check.id);
   return {
     check,
     answers,
-    photos: myPhotos,
-    hasServerPhoto: check.evidence.some(
-      (evidence) => evidence.questionKey === 'photo',
-    ),
-    submitQueued,
-    pendingChanges:
-      mine.length +
-      myPhotos.filter((photo) => !photo.uploaded).length +
-      (submitQueued ? 1 : 0),
-    rejection,
+    localFiles,
+    serverFiles: check.evidence,
+    submitQueued: queued.some((mutation) => mutation.type === 'submit'),
+    pendingChanges: queued.length + localFiles.length,
+    rejection: rejections.find((item) => item.checkId === check.id) ?? null,
   };
 };
 
-/** Mandatory questions still unanswered (CHK-006), checked before queuing a submit. */
-export const missingMandatory = (view: CheckView): string[] =>
-  POC_QUESTIONS.filter((question) => {
-    if (!question.mandatory) return false;
-    if (question.type === 'photo')
-      return view.photos.length === 0 && !view.hasServerPhoto;
-    return !view.answers[question.key];
-  }).map((question) => question.label);
+const fileCount = (view: CheckView, questionId: string) =>
+  view.serverFiles.filter((file) => file.questionId === questionId).length +
+  view.localFiles.filter((file) => file.questionId === questionId).length;
 
-export type OutcomeAction =
-  { kind: 'done' } | { kind: 'rejected'; message: string };
+/** The questions asked, given the answers so far; follow-ups appear as triggered (TMP-009). */
+export const askedQuestions = (view: CheckView): TemplateQuestion[] =>
+  view.check.questions.filter((question) =>
+    questionVisible(
+      question,
+      view.check.questions,
+      (id) => view.answers[id]?.value,
+    ),
+  );
 
-/** What the outbox does with one server result. */
-export const outcomeOf = (result: PocMutationResult): OutcomeAction =>
-  result.status === 'rejected'
-    ? { kind: 'rejected', message: result.message }
-    : { kind: 'done' };
+/**
+ * What stops submission, worded per question (CHK-006): the same evaluation
+ * the API applies, so the device never queues a submission the server
+ * would refuse for a gap it could have shown.
+ */
+export const submitProblems = (view: CheckView): string[] => {
+  const answers = new Map(
+    Object.entries(view.answers).map(([questionId, answer]) => [
+      questionId,
+      { questionId, value: answer.value, comment: answer.comment },
+    ]),
+  );
+  return evaluateAnswers(view.check.questions, answers, (questionId) =>
+    fileCount(view, questionId),
+  ).errors.map((error) => error.message);
+};
 
-/** Ids held locally that the server no longer returns: access was removed (MOB-AC-03). */
+/** Files on record for a question, from the server and this device. */
+export const filesFor = (view: CheckView, questionId: string) => ({
+  server: view.serverFiles.filter((file) => file.questionId === questionId),
+  local: view.localFiles.filter((file) => file.questionId === questionId),
+});
+
+export type Batch =
+  | {
+      kind: 'answers';
+      checkId: string;
+      mutations: Extract<Mutation, { type: 'answer' }>[];
+    }
+  | {
+      kind: 'submit';
+      checkId: string;
+      mutation: Extract<Mutation, { type: 'submit' }>;
+    };
+
+/**
+ * Queued work in the order it was done, with consecutive answers to one
+ * check sent together; a submission always follows the answers before it.
+ */
+export const batches = (outbox: Mutation[]): Batch[] => {
+  const result: Batch[] = [];
+  for (const mutation of outbox) {
+    const last = result[result.length - 1];
+    if (mutation.type === 'submit') {
+      result.push({ kind: 'submit', checkId: mutation.checkId, mutation });
+    } else if (last?.kind === 'answers' && last.checkId === mutation.checkId) {
+      last.mutations.push(mutation);
+    } else {
+      result.push({
+        kind: 'answers',
+        checkId: mutation.checkId,
+        mutations: [mutation],
+      });
+    }
+  }
+  return result;
+};
+
+/** The latest queued answer per question; an earlier one for it is superseded. */
+export const latestAnswers = (
+  mutations: Extract<Mutation, { type: 'answer' }>[],
+) => {
+  const byQuestion = new Map<string, Extract<Mutation, { type: 'answer' }>>();
+  for (const mutation of mutations)
+    byQuestion.set(mutation.questionId, mutation);
+  return [...byQuestion.values()];
+};
+
+/** Ids held on the device that the server no longer sends: access ended (MOB-AC-03). */
 export const revokedIds = (
   localIds: string[],
-  serverChecks: PocCheck[],
+  serverIds: string[],
 ): string[] => {
-  const current = new Set(serverChecks.map((check) => check.id));
+  const current = new Set(serverIds);
   return localIds.filter((id) => !current.has(id));
+};
+
+const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
+
+/**
+ * The plant token in a scanned CoreCheck QR code, which holds
+ * `<web address>/q/<token>`; anything else is not a CoreCheck plant code.
+ */
+export const tokenFromCode = (code: string): string | null => {
+  const text = code.trim();
+  const match = /\/q\/([A-Za-z0-9_-]{16,64})(?:[/?#].*)?$/.exec(text);
+  if (match) return match[1]!;
+  return TOKEN.test(text) ? text : null;
+};
+
+/** An answer as shown on the device. */
+export const showValue = (value: AnswerValue | undefined): string => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (value === 'pass') return 'Pass';
+  if (value === 'fail') return 'Fail';
+  if (value === 'yes') return 'Yes';
+  if (value === 'no') return 'No';
+  return String(value);
 };

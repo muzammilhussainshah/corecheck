@@ -794,6 +794,8 @@ export class CheckEvidenceEntity {
   @Column('uuid') orgId!: string;
   @Column('uuid') checkId!: string;
   @Column('text') questionId!: string;
+  /** The mobile app's id for the file, so a resend is kept once. */
+  @Column('text', { nullable: true }) clientId!: string | null;
   @Column('text') storagePath!: string;
   @Column('text') fileName!: string;
   @Column('text') contentType!: string;

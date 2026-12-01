@@ -8,6 +8,7 @@
  */
 export const APP_NAME = 'CoreCheck';
 
+export * from './answers.js';
 export * from './api-types.js';
 export * from './audit.js';
 export * from './errors.js';

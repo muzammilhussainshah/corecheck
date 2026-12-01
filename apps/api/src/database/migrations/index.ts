@@ -12,6 +12,7 @@ import { DocumentStateFlags1761500000000 } from './1761500000000-document-state-
 import { MeterResetReason1761600000000 } from './1761600000000-meter-reset-reason.js';
 import { ChecksAndDefects1761700000000 } from './1761700000000-checks-and-defects.js';
 import { TemplateImports1761800000000 } from './1761800000000-template-imports.js';
+import { CheckEvidenceClientId1761900000000 } from './1761900000000-check-evidence-client-id.js';
 
 /** Every migration, oldest first. Listed explicitly so the ESM build needs no globbing. */
 export const MIGRATIONS = [
@@ -29,4 +30,5 @@ export const MIGRATIONS = [
   MeterResetReason1761600000000,
   ChecksAndDefects1761700000000,
   TemplateImports1761800000000,
+  CheckEvidenceClientId1761900000000,
 ];
