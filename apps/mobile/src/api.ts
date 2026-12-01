@@ -15,13 +15,19 @@ import {
 } from '@corecheck/shared';
 import { getSetting, setSetting } from './db';
 
+/** The hosted CoreCheck API that release builds use. */
+const HOSTED_SERVER = 'https://corecheck-api-kahf.onrender.com';
+
 /**
- * The API as the device sees it. An Android emulator reaches the computer at
- * 10.0.2.2; a physical phone needs the computer's LAN address, which can be
- * set on the sign-in screen.
+ * The API as the device sees it. A release build uses the hosted API; in
+ * development an Android emulator reaches the computer at 10.0.2.2. Either
+ * can be changed on the sign-in screen.
  */
-export const DEFAULT_SERVER =
-  Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://localhost:4000';
+export const DEFAULT_SERVER = !__DEV__
+  ? HOSTED_SERVER
+  : Platform.OS === 'android'
+    ? 'http://10.0.2.2:4000'
+    : 'http://localhost:4000';
 
 export const getServer = async () =>
   (await getSetting('server')) ?? DEFAULT_SERVER;
