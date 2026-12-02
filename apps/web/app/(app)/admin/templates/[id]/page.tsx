@@ -12,6 +12,7 @@ import {
   Modal,
   MultiSelect,
   NumberInput,
+  Radio,
   Select,
   SimpleGrid,
   Stack,
@@ -46,6 +47,7 @@ import {
   EVIDENCE_RULE_LABELS,
   EVIDENCE_RULES,
   type EvidenceRule,
+  personLabel,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
   questionCanFail,
@@ -56,8 +58,8 @@ import {
   SEPARATION_RULE_LABELS,
   SEPARATION_RULES,
   type SeparationRule,
-  type TemplateEligibility,
   TEMPLATE_PURPOSE_LABELS,
+  type TemplateEligibility,
   type TemplateQuestion,
   type TemplateRecurrence,
 } from '@corecheck/shared';
@@ -596,9 +598,10 @@ function TemplateEditor({ template }: { template: CheckTemplateDetail }) {
                     loading={acting.isLoading}
                     onClick={async () => {
                       if (!(await saveDraft())) return;
-                      // A new version may also move checks not yet started
-                      // onto it (TMP-005); ask only when there are some.
-                      if (template.unstartedChecks > 0) setPublishing(true);
+                      // Publishing over an earlier version always asks
+                      // whether waiting checks move to it (TMP-005,
+                      // tracker 11); a first version has nothing to move.
+                      if (template.published) setPublishing(true);
                       else await act({ id: template.id, action: 'publish' });
                     }}
                   >
@@ -839,7 +842,7 @@ function TemplateEditor({ template }: { template: CheckTemplateDetail }) {
               disabled={readOnly}
               data={(users?.items ?? []).map((user) => ({
                 value: user.id,
-                label: `${user.firstName} ${user.lastName}`,
+                label: personLabel(user),
               }))}
               value={eligibility.userIds}
               onChange={(value) =>
@@ -902,7 +905,11 @@ function TemplateEditor({ template }: { template: CheckTemplateDetail }) {
   );
 }
 
-/** Publishing a new version: future checks only, or unstarted ones too (TMP-005). */
+/**
+ * Publishing a new version (TMP-005): new checks always use it; the Admin
+ * chooses whether checks already waiting, not started and on plant it
+ * applies to, move to it as well. Started work keeps its version.
+ */
 function PublishModal({
   template,
   opened,
@@ -913,35 +920,62 @@ function PublishModal({
   onClose: () => void;
 }) {
   const [act, { isLoading }] = useTemplateActionMutation();
-  const [apply, setApply] = useState(false);
+  const [choice, setChoice] = useState<'new' | 'all'>('new');
+  const waiting = template.unstartedChecks;
+  const nextVersion =
+    template.draft?.version ?? (template.published?.version ?? 0) + 1;
   const publish = async () => {
     const result = await act({
       id: template.id,
       action: 'publish',
-      applyToUnstarted: apply,
+      applyToUnstarted: choice === 'all' && waiting > 0,
     });
     if (!result.error) onClose();
   };
   return (
-    <Modal opened={opened} onClose={onClose} title="Publish new version">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={`Publish version ${nextVersion}`}
+    >
       <Stack>
-        <Text size="sm">
-          {template.unstartedChecks} check
-          {template.unstartedChecks === 1 ? ' has' : 's have'} not been started
-          yet and use an earlier version.
+        <Radio.Group
+          label="Which checks use the new version?"
+          value={choice}
+          onChange={(value) => setChoice(value as 'new' | 'all')}
+        >
+          <Stack gap="sm" mt="xs">
+            <Radio
+              value="new"
+              label="New checks only"
+              description={`Checks already waiting stay on version ${template.published?.version ?? 1}.`}
+            />
+            <Radio
+              value="all"
+              disabled={waiting === 0}
+              label={
+                waiting > 0
+                  ? `New checks and ${waiting} waiting check${waiting === 1 ? '' : 's'}`
+                  : 'New checks and waiting checks'
+              }
+              description={
+                waiting > 0
+                  ? 'Checks not started yet, on plant this version applies to, move to it. The move is recorded on each check.'
+                  : 'No check is waiting on an earlier version right now.'
+              }
+            />
+          </Stack>
+        </Radio.Group>
+        <Text size="sm" c="dimmed">
+          Started, submitted and completed checks always keep their version.
+          Schedules use the newest version for every check they generate.
         </Text>
-        <Checkbox
-          label="Move them to the new version too"
-          description="Started, submitted and completed checks always keep their version."
-          checked={apply}
-          onChange={(event) => setApply(event.currentTarget.checked)}
-        />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
           <Button loading={isLoading} onClick={publish}>
-            Publish
+            Publish version {nextVersion}
           </Button>
         </Group>
       </Stack>

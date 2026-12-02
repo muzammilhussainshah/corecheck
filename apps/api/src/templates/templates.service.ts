@@ -29,7 +29,6 @@ import {
   PlantCategoryEntity,
   PlantEntity,
   PlantTypeEntity,
-  ReceptionAnswerEntity,
   ReceptionCheckEntity,
   TeamEntity,
   UserEntity,
@@ -161,12 +160,15 @@ export class TemplatesService {
       published: published ? this.versionDetail(published, people) : null,
       // With a draft, every published version is earlier than the one about
       // to be published; without one, all but the newest.
-      unstartedChecks: await this.unstartedOn(
-        versions
-          .filter((version) => version.state === 'published')
-          .map((version) => version.id)
-          .slice(draft ? 0 : 1),
-      ),
+      unstartedChecks: (
+        await this.unstartedOn(
+          versions
+            .filter((version) => version.state === 'published')
+            .map((version) => version.id)
+            .slice(draft ? 0 : 1),
+          draft ?? published ?? null,
+        )
+      ).total,
       schedules: await this.db.countBy(CheckScheduleEntity, {
         templateId: id,
         archivedAt: IsNullOp(),
@@ -398,20 +400,8 @@ export class TemplatesService {
     )
       .filter((item) => item.id !== version.id)
       .map((item) => item.id);
-    if (earlier.length === 0) return 0;
-    const checks = (
-      await this.db.findBy(CheckEntity, {
-        templateVersionId: In(earlier),
-        status: In(['scheduled', 'due']),
-      })
-    ).filter((check) => !check.startedAt);
-    let moved = 0;
+    const { checks, receptions } = await this.unstartedOn(earlier, version);
     for (const check of checks) {
-      const answered = await this.db.query(
-        'select 1 from corecheck.check_answers where check_id = $1 limit 1',
-        [check.id],
-      );
-      if ((answered as unknown[]).length) continue;
       await this.db.update(
         CheckEntity,
         { id: check.id },
@@ -427,36 +417,68 @@ export class TemplatesService {
         summary: `Moved CHK-${String(check.refNo).padStart(6, '0')} to version ${version.version} of ${template.name}`,
         metadata: { templateId: template.id, version: version.version },
       });
-      moved++;
     }
-    const receptions = await this.db.findBy(ReceptionCheckEntity, {
-      templateVersionId: In(earlier),
-      status: 'open',
-    });
-    for (const reception of receptions) {
-      if (await this.db.countBy(ReceptionAnswerEntity, { checkId: reception.id }))
-        continue;
+    for (const reception of receptions)
       await this.db.update(
         ReceptionCheckEntity,
         { id: reception.id },
         { templateVersionId: version.id },
       );
-      moved++;
-    }
-    return moved;
+    return checks.length + receptions.length;
   }
 
-  private async unstartedOn(earlier: string[]): Promise<number> {
-    if (earlier.length === 0) return 0;
-    const [row] = (await this.db.query(
-      `select count(*)::int as n from corecheck.checks c
+  /**
+   * Work on earlier versions that may still move to `target` (TMP-005):
+   * not started, no answer given, and on a plant the target version applies
+   * to. Started, submitted and completed work keeps its version.
+   */
+  private async unstartedOn(
+    earlier: string[],
+    target: Pick<CheckTemplateVersionEntity, 'eligibility'> | null,
+  ): Promise<{
+    checks: Array<{ id: string; refNo: number }>;
+    receptions: Array<{ id: string }>;
+    total: number;
+  }> {
+    if (earlier.length === 0 || !target)
+      return { checks: [], receptions: [], total: 0 };
+    type Row = {
+      id: string;
+      refNo: number;
+      plantTypeId: string;
+      categoryId: string | null;
+    };
+    const checks = (await this.db.query(
+      `select c.id, c.ref_no as "refNo", p.plant_type_id as "plantTypeId",
+              p.category_id as "categoryId"
+         from corecheck.checks c
+         join corecheck.plants p on p.id = c.plant_id
         where c.template_version_id = any($1::uuid[])
           and c.status in ('scheduled', 'due') and c.started_at is null
-          and not exists (select 1 from corecheck.check_answers a where a.check_id = c.id)`,
+          and not exists (select 1 from corecheck.check_answers a where a.check_id = c.id)
+        order by c.ref_no`,
       [earlier],
-    )) as Array<{ n: number }>;
-    return row?.n ?? 0;
+    )) as Row[];
+    const receptions = (await this.db.query(
+      `select r.id, 0 as "refNo", p.plant_type_id as "plantTypeId",
+              p.category_id as "categoryId"
+         from corecheck.reception_checks r
+         join corecheck.plants p on p.id = r.plant_id
+        where r.template_version_id = any($1::uuid[])
+          and r.status = 'open'
+          and not exists (select 1 from corecheck.reception_answers a where a.check_id = r.id)`,
+      [earlier],
+    )) as Row[];
+    const fits = (row: Row) => appliesToPlant(target, row);
+    const eligibleChecks = checks.filter(fits);
+    const eligibleReceptions = receptions.filter(fits);
+    return {
+      checks: eligibleChecks,
+      receptions: eligibleReceptions,
+      total: eligibleChecks.length + eligibleReceptions.length,
+    };
   }
+
 
   async setArchived(
     auth: CustomerAuth,

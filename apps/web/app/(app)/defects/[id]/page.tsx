@@ -59,6 +59,7 @@ import {
   useUsersQuery,
 } from '../../../../lib/api';
 import { openFile } from '../../../../lib/download';
+import { personOptions, personSelectProps } from '../../../../components/checks/AssigneeFields';
 import { useSession } from '../../../../lib/session';
 
 const message = (error: unknown) => {
@@ -94,10 +95,8 @@ function AssignCard({ defect }: { defect: DefectDetail }) {
           clearable
           style={{ flex: 1 }}
           maw={320}
-          data={(users?.items ?? []).map((user) => ({
-            value: user.id,
-            label: `${user.firstName} ${user.lastName}`,
-          }))}
+          data={personOptions(users?.items)}
+          {...personSelectProps}
           value={assignee}
           onChange={setAssignee}
           error={error}
@@ -128,6 +127,11 @@ function WorkCard({ defect }: { defect: DefectDetail }) {
   const [notes, setNotes] = useState(defect.repairNotes ?? '');
   const [error, setError] = useState<string | null>(null);
   const can = defect.capabilities.recordWork;
+  // Nothing new to save: empty, or the same as on record (tracker 14).
+  const unchanged =
+    action.trim() === (defect.correctiveAction ?? '') &&
+    notes.trim() === (defect.repairNotes ?? '');
+  const empty = !action.trim() && !notes.trim();
   return (
     <Card withBorder>
       <Title order={4} mb="sm">
@@ -201,6 +205,14 @@ function WorkCard({ defect }: { defect: DefectDetail }) {
             </FileButton>
             <Button
               loading={isLoading}
+              disabled={unchanged || (empty && !defect.correctiveAction && !defect.repairNotes)}
+              title={
+                empty && !defect.correctiveAction && !defect.repairNotes
+                  ? 'Enter the corrective action or repair notes first'
+                  : unchanged
+                    ? 'No changes to save'
+                    : undefined
+              }
               onClick={async () => {
                 setError(null);
                 const result = await record({ id: defect.id, correctiveAction: action, repairNotes: notes });

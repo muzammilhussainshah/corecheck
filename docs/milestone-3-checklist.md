@@ -161,3 +161,11 @@ Branch: `milestone3`. Scope: FRD sections 10, 11, 12, 13 (+ 21 agar mobile M3 me
   - Defect close hone par notification (NTF-005).
 - **Mobile (customer ke message ke baad):** mobile app ab M1 demo ki jagah asli checks chalata hai: login ke baad "My checks" (assigned/team/discipline), har sawal ki type, follow-up sawal, comment, photo (camera/gallery, GPS ke baghair), submit se pehle wahi jaanch jo API karti hai, offline save + outbox + auto sync (device ka waqt, photo dobara bhejne par ek hi baar), "already submitted" ka saaf message, access hatne par checks device se hat jate hain, aur camera se plant ka QR scan (ya code type karna) → plant aur us ke due checks. API: `/mobile/checks`, answers par device time, evidence par clientId. Tests: 5 API integration + 6 mobile unit tests. Web se "Mobile sync demo" ka button hataya.
 
+- **Customer acceptance findings (tracker 9–15, 210):**
+  - 9 / 10: schedule ab plant ki haalat follow karta hai, chahe plant pehle kisi bhi status mein ho. Restricted ya reception wale plant par bana schedule "Paused: plant out of service" dikhata hai (pehle ghalat "Active"), aur plant wapas service mein aate hi pehla check foran ban jata hai (sweep ka intezar nahi). Pehle se ghalat "Active" schedules migration `1762000000000` se theek. Trigger ab har out-of-service raaste par pause karta hai.
+  - 11: naya version publish karte waqt choice hamesha milti hai ("New checks only" / "New checks and waiting checks"); sirf woh waiting checks move hote hain jin ke plant par naya version lagta hai (eligibility), reception checks bhi ginti mein.
+  - 12 / 210: user dropdowns mein naam, role aur username ("Abdullah Shah · Operative · abdullahshah34"); site wala error bhi username batata hai. 210 ki jad yehi thi: ek naam ke teen users mein se ghalat (Operative) chuna gaya tha; org-wide Admin assign ho jata hai (test se sabit).
+  - 13: publish message har purpose ke liye "Template published. New checks use this version."
+  - 14: khaali corrective work par saaf validation, bina tabdeeli ke Save par koi history nahi; web par Save button tab tak band.
+  - 15: notifications ab asli links hain (Plant page se bhi record khulta hai) aur click par list band ho jati hai.
+  - Tests: `m3-acceptance-fixes.int-spec.ts` (6 integration), `people.spec.ts` (2 unit).

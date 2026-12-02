@@ -1,12 +1,57 @@
 'use client';
 
-import { SimpleGrid, Select } from '@mantine/core';
+import {
+  type ComboboxItem,
+  type ComboboxLikeRenderOptionInput,
+  type SelectProps,
+  SimpleGrid,
+  Select,
+  Stack,
+  Text,
+} from '@mantine/core';
+import { personLabel, type UserSummary } from '@corecheck/shared';
 import {
   useDisciplinesQuery,
   useTeamsQuery,
   useUsersQuery,
 } from '../../lib/api';
 import { useSession } from '../../lib/session';
+
+/**
+ * Options for picking a person: the label carries name, role and username
+ * (searchable, and shown once chosen); the list shows the name with the
+ * role and username beneath, so people with one name are told apart
+ * (tracker 12).
+ */
+export const personOptions = (users: UserSummary[] | undefined) =>
+  (users ?? []).map((user) => ({
+    value: user.id,
+    label: personLabel(user),
+    name: `${user.firstName} ${user.lastName}`,
+    detail: `${user.role.name} · ${user.username}`,
+  }));
+
+export const personSelectProps: Pick<
+  SelectProps,
+  'renderOption' | 'comboboxProps'
+> = {
+  comboboxProps: { width: 320, position: 'bottom-start' },
+  renderOption: ({ option }: ComboboxLikeRenderOptionInput<ComboboxItem>) => {
+    const person = option as ComboboxItem & { name?: string; detail?: string };
+    return (
+      <Stack gap={0}>
+        <Text size="sm" fw={500}>
+          {person.name ?? person.label}
+        </Text>
+        {person.detail && (
+          <Text size="xs" c="dimmed">
+            {person.detail}
+          </Text>
+        )}
+      </Stack>
+    );
+  },
+};
 
 export interface AssigneeValues {
   assigneeUserId: string | null;
@@ -41,10 +86,8 @@ export function AssigneeFields({
         placeholder="Anyone in the team or discipline"
         searchable
         clearable
-        data={(users?.items ?? []).map((user) => ({
-          value: user.id,
-          label: `${user.firstName} ${user.lastName}`,
-        }))}
+        data={personOptions(users?.items)}
+        {...personSelectProps}
         value={value.assigneeUserId}
         onChange={(assigneeUserId) => onChange({ ...value, assigneeUserId })}
         error={error}
@@ -54,10 +97,12 @@ export function AssigneeFields({
         placeholder="No team"
         searchable
         clearable
-        data={(teams ?? []).filter((t) => !t.archivedAt).map((team) => ({
-          value: team.id,
-          label: team.name,
-        }))}
+        data={(teams ?? [])
+          .filter((t) => !t.archivedAt)
+          .map((team) => ({
+            value: team.id,
+            label: team.name,
+          }))}
         value={value.assigneeTeamId}
         onChange={(assigneeTeamId) => onChange({ ...value, assigneeTeamId })}
       />
@@ -68,7 +113,10 @@ export function AssigneeFields({
         clearable
         data={(disciplines ?? [])
           .filter((d) => !d.archivedAt)
-          .map((discipline) => ({ value: discipline.id, label: discipline.name }))}
+          .map((discipline) => ({
+            value: discipline.id,
+            label: discipline.name,
+          }))}
         value={value.assigneeDisciplineId}
         onChange={(assigneeDisciplineId) =>
           onChange({ ...value, assigneeDisciplineId })

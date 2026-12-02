@@ -33,3 +33,4 @@ Thumbs.db
 # browser tests
 test-results/
 playwright-report/
+.playwright-mcp/

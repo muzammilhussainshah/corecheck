@@ -38,6 +38,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PeopleService } from '../notifications/people.service.js';
 import { ComplianceService } from '../plants/compliance.service.js';
 import { PlantsService } from '../plants/plants.service.js';
+import { PlantStatusEvents } from '../plants/plant-status-events.js';
 import { appliesToPlant } from '../templates/templates.service.js';
 import {
   availableOnFor,
@@ -57,6 +58,10 @@ export const SCHEDULE_ACTOR: AuditActor = {
   id: null,
   name: 'Check schedule',
 };
+
+/** A plant that schedules may run on: Approved/Online and not archived. */
+const inService = (plant: PlantEntity) =>
+  plant.status === 'approved' && !plant.archivedAt;
 
 /** Checks waiting to be done; a schedule has at most one at a time. */
 export const WAITING = ['scheduled', 'due', 'in_progress'] as const;
@@ -81,7 +86,13 @@ export class SchedulesService {
     private readonly people: PeopleService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
-  ) {}
+    plantEvents: PlantStatusEvents,
+  ) {
+    // A plant back in service gets its next scheduled check at once.
+    plantEvents.onInService(async (actor, plantId) => {
+      await this.generate(actor, undefined, plantId);
+    });
+  }
 
   private get db(): EntityManager {
     return this.tenantDb.manager;
@@ -160,6 +171,9 @@ export class SchedulesService {
         basis: input.basis,
         startOn: input.startOn,
         nextDueOn: input.startOn,
+        // A plant not Approved/Online holds the schedule until it returns
+        // to service (SCH-010), whatever state it was in before.
+        plantPausedAt: inService(plant) ? null : this.clock.now(),
         requiresApproval: input.requiresApproval,
         assigneeUserId: input.assigneeUserId,
         assigneeTeamId: input.assigneeTeamId,
@@ -316,7 +330,11 @@ export class SchedulesService {
    * paused or ended, its plant Approved/Online, its template published and
    * still applying to the plant. Returns how many were generated.
    */
-  async generate(actor: AuditActor, scheduleId?: string): Promise<number> {
+  async generate(
+    actor: AuditActor,
+    scheduleId?: string,
+    plantId?: string,
+  ): Promise<number> {
     const today = await this.compliance.today();
     const candidates = (await this.db.query(
       `select s.id
@@ -328,11 +346,12 @@ export class SchedulesService {
           and p.status = 'approved' and p.archived_at is null
           and t.archived_at is null
           and ($1::uuid is null or s.id = $1)
+          and ($2::uuid is null or s.plant_id = $2)
           and not exists (
             select 1 from corecheck.checks c
              where c.schedule_id = s.id
                and c.status in ('scheduled', 'due', 'in_progress'))`,
-      [scheduleId ?? null],
+      [scheduleId ?? null, plantId ?? null],
     )) as Array<{ id: string }>;
     let generated = 0;
     for (const { id } of candidates) {
@@ -614,7 +633,7 @@ export class SchedulesService {
         if (!reached.includes(user.id))
           throw fieldError(
             'assigneeUserId',
-            `${user.firstName} ${user.lastName} cannot see ${plant.assetId}'s site. Give them the site, or choose someone else.`,
+            `${user.firstName} ${user.lastName} (${user.username}) cannot see ${plant.assetId}'s site. Give them the site, or choose someone else.`,
           );
       }
     }
@@ -671,10 +690,15 @@ export class SchedulesService {
     };
   }
 
-  private stateOf(schedule: CheckScheduleEntity): ScheduleState {
+  private stateOf(
+    schedule: CheckScheduleEntity,
+    plant: PlantEntity,
+  ): ScheduleState {
     if (schedule.archivedAt) return 'archived';
     if (schedule.pausedAt) return 'paused';
-    if (schedule.plantPausedAt) return 'plant_offline';
+    // The plant decides, not only the flag: a schedule never shows as Active
+    // while its plant cannot be inspected.
+    if (schedule.plantPausedAt || !inService(plant)) return 'plant_offline';
     return 'active';
   }
 
@@ -718,7 +742,7 @@ export class SchedulesService {
       const template = templates.find((t) => t.id === schedule.templateId)!;
       const site = sites.find((s) => s.id === plant.siteId);
       const waiting = open.find((check) => check.scheduleId === schedule.id);
-      const state = this.stateOf(schedule);
+      const state = this.stateOf(schedule, plant);
       const last = completed.find((row) => row.scheduleId === schedule.id);
       return {
         id: schedule.id,

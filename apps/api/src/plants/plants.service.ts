@@ -24,6 +24,7 @@ import {
 } from '@corecheck/shared';
 import { listAuditEvents } from '../audit/audit-query.js';
 import { AuditService, userActor } from '../audit/audit.service.js';
+import { PlantStatusEvents } from './plant-status-events.js';
 import { type CustomerAuth, fullName } from '../auth/auth-context.js';
 import { Clock } from '../common/clock.js';
 import {
@@ -158,6 +159,7 @@ export class PlantsService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly compliance: ComplianceService,
+    private readonly statusEvents: PlantStatusEvents,
   ) {}
 
   private get db(): EntityManager {
@@ -640,6 +642,8 @@ export class PlantsService {
         id,
         `${archived ? 'Archived' : 'Restored'} ${plant.assetId} ${plant.name}`,
       );
+      if (!archived && plant.status === 'approved')
+        await this.statusEvents.inService(userActor(auth), plant.id);
     }
     return this.get(auth, id);
   }
@@ -848,6 +852,8 @@ export class PlantsService {
       },
       change.metadata,
     );
+    if (change.status === 'approved' && !plant.archivedAt)
+      await this.statusEvents.inService(userActor(auth), plant.id);
   }
 
   /** The site must be one of the user's and still in use. */

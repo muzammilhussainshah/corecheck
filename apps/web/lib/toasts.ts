@@ -8,7 +8,8 @@ const USER_ACTIONS: Record<string, string> = {
 };
 
 const TEMPLATE_ACTIONS: Record<string, string> = {
-  publish: 'Template published. New reception checks use this version.',
+  // One message for every purpose (tracker 13).
+  publish: 'Template published. New checks use this version.',
   archive: 'Template archived.',
   restore: 'Template restored.',
 };
@@ -68,7 +69,10 @@ export const SUCCESS_MESSAGES: Record<string, SuccessMessage> = {
   documentAction: (arg) => DOCUMENT_ACTIONS[arg.action] ?? 'Done.',
   createTemplate: (_arg, result) => `Template “${result.name}” created.`,
   saveTemplateDraft: 'Draft saved.',
-  templateAction: (arg) => TEMPLATE_ACTIONS[arg.action] ?? 'Done.',
+  templateAction: (arg) =>
+    arg.action === 'publish' && arg.applyToUnstarted
+      ? 'Template published. New checks, and the waiting checks it applies to, use this version.'
+      : (TEMPLATE_ACTIONS[arg.action] ?? 'Done.'),
   assignReception: 'Reception check assigned.',
   saveReceptionAnswers: 'Answers saved.',
   receptionAction: (arg) => RECEPTION_ACTIONS[arg.action] ?? 'Done.',

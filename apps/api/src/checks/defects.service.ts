@@ -275,14 +275,35 @@ export class DefectsService {
     const { defect, plant } = await this.loadVisible(auth, id);
     this.ensureOwnWork(auth, defect);
     this.ensureInProgress(defect);
+    const correctiveAction = input.correctiveAction?.trim() || null;
+    const repairNotes = input.repairNotes?.trim() || null;
+    // Nothing written and nothing on record: there is no work to record,
+    // and the history must not say there was (tracker 14).
+    if (
+      !correctiveAction &&
+      !repairNotes &&
+      !defect.correctiveAction &&
+      !defect.repairNotes
+    )
+      throw fieldError(
+        'correctiveAction',
+        'Enter the corrective action or repair notes before saving.',
+      );
+    // Saving what is already on record changes nothing and adds no history.
+    if (
+      correctiveAction === (defect.correctiveAction ?? null) &&
+      repairNotes === (defect.repairNotes ?? null)
+    )
+      return this.get(auth, id);
+    const cleared = !correctiveAction && !repairNotes;
     await this.db.update(
       DefectEntity,
       { id },
       {
-        correctiveAction: input.correctiveAction || null,
-        repairNotes: input.repairNotes || null,
-        workRecordedBy: auth.userId,
-        workRecordedAt: this.clock.now(),
+        correctiveAction,
+        repairNotes,
+        workRecordedBy: cleared ? null : auth.userId,
+        workRecordedAt: cleared ? null : this.clock.now(),
       },
     );
     await this.record(
@@ -290,13 +311,15 @@ export class DefectsService {
       defect,
       plant,
       'defect.work_recorded',
-      `Recorded corrective action on ${defectRef(defect.refNo)}`,
+      cleared
+        ? `Cleared the corrective work on ${defectRef(defect.refNo)}`
+        : `Recorded corrective action on ${defectRef(defect.refNo)}`,
       {
         before: {
           correctiveAction: defect.correctiveAction,
           repairNotes: defect.repairNotes,
         },
-        after: input,
+        after: { correctiveAction, repairNotes },
       },
     );
     return this.get(auth, id);

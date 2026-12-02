@@ -209,9 +209,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
             unread={notifications?.unread}
             formatTime={(iso) => formatDateTime(iso, me.organisation.timeZone)}
             onMarkAllRead={() => void markRead({ ids: 'all' })}
+            linkComponent={Link}
             onOpen={(item) => {
               if (!item.readAt) void markRead({ ids: [item.id] });
-              if (item.link) router.push(item.link);
             }}
           />
         </>

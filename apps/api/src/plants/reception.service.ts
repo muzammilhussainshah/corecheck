@@ -48,6 +48,7 @@ import { DefectRaiser } from './defect-raiser.service.js';
 import type { UploadedFile } from './documents.service.js';
 import { MetersService } from './meters.service.js';
 import { PlantsService } from './plants.service.js';
+import { PlantStatusEvents } from './plant-status-events.js';
 
 type AnswersInput = z.output<typeof saveReceptionAnswersSchema>['answers'];
 
@@ -83,6 +84,7 @@ export class ReceptionService {
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly statusEvents: PlantStatusEvents,
   ) {}
 
   private get db(): EntityManager {
@@ -701,6 +703,8 @@ export class ReceptionService {
         },
         metadata: change.metadata,
       });
+    if (change.status === 'approved' && !plant.archivedAt)
+      await this.statusEvents.inService(actor, plant.id);
   }
 
   private async versionsOf(checks: ReceptionCheckEntity[]) {
