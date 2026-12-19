@@ -359,6 +359,17 @@ Migration `1761700000000-checks-and-defects.ts`.
   send it checks the recipient is still active and can still see the record's
   site; if not the row is cancelled with the reason. Failures retry after 1,
   5, 15 and 60 minutes and are marked failed after 5 attempts.
+- **Bounces and complaints.** Brevo's transactional webhook posts to
+  `POST /webhooks/brevo` (public, rate-limit exempt, authenticated by
+  `BREVO_WEBHOOK_SECRET` as a bearer token or basic-auth password, compared
+  in constant time). Hard bounces, invalid addresses, provider blocks and
+  spam reports add the address to `email_suppressions` (platform-wide: a
+  mailbox bounces whichever organisation writes to it) and mark the delivery
+  with that provider message id `bounced`. The customer role cannot read the
+  table; delivery asks `corecheck.email_suppression(address)` before each
+  email and records a suppressed one as failed with the reason, while in-app
+  and push carry on. Changing the user's address is the way back. Soft
+  bounces are left to Brevo's own retries.
 - **Escalation.** For overdue checks, checks awaiting review, Defects raised
   or assigned and verifications awaiting approval: once the rule's hours pass
   and the record is still waiting, the escalation roles who were not told are

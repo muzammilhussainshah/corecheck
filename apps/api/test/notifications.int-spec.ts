@@ -32,7 +32,11 @@ import {
   staffSession,
   uid,
 } from './support/fixtures.js';
-import { createTestApp, type TestApp } from './support/test-app.js';
+import {
+  createTestApp,
+  TEST_BREVO_WEBHOOK_SECRET,
+  type TestApp,
+} from './support/test-app.js';
 
 type Agent = ReturnType<typeof supertest.agent>;
 type Question = NonNullable<SaveTemplateDraftInput['questions']>[number];
@@ -729,5 +733,111 @@ describe('Notifications (FRD 17)', () => {
     await other.admin.get(`/defects/${defectId}`).expect(404);
     const detail = (await org.admin.get(`/defects/${defectId}`).expect(200)).body as DefectDetail;
     expect(detail.id).toBe(defectId);
+  });
+
+  it('stops emailing an address the provider reports as bounced or spam, and says so in the history (NTF-007)', async () => {
+    // A Supervisor of their own, so the suppression does not touch the others.
+    const bouncy = await createActiveUser(t, org.admin, {
+      firstName: 'Bea',
+      lastName: 'supervisor',
+      email: `Bea.${uid()}@Example.com`,
+      roleId: org.roleIds.supervisor,
+      siteIds: [siteId],
+    });
+    const address = (
+      (await t.dataSource.query('select email from corecheck.users where id = $1', [
+        bouncy.id,
+      ])) as [{ email: string }]
+    )[0].email;
+    const webhook = () => t.http.post('/webhooks/brevo');
+    const bearer = `Bearer ${TEST_BREVO_WEBHOOK_SECRET}`;
+
+    // The first message goes out and the provider gives it an id.
+    const first = await raiseDefect();
+    await deliver();
+    const [sent] = (await t.dataSource.query(
+      `select d.id, d.provider_id as "providerId", n.title
+         from corecheck.notification_deliveries d
+         join corecheck.notifications n on n.id = d.notification_id
+        where d.user_id = $1 and d.channel = 'email' and n.link = $2`,
+      [bouncy.id, `/defects/${first.defectId}`],
+    )) as [{ id: string; providerId: string; title: string }];
+    expect(sent.providerId).toBeTruthy();
+
+    // Only Brevo, holding the shared secret, may report.
+    const event = {
+      event: 'hard_bounce',
+      email: address.toUpperCase(),
+      'message-id': `<${sent.providerId}>`,
+      reason: 'mailbox does not exist',
+      date: '2026-12-19 10:00:00',
+    };
+    await webhook().send(event).expect(401);
+    await webhook().set('Authorization', 'Bearer wrong-secret-0123456789abcdef').send(event).expect(401);
+    expect(
+      await t.dataSource.query('select 1 from corecheck.email_suppressions where email = $1', [
+        address.toLowerCase(),
+      ]),
+    ).toEqual([]);
+
+    // A soft bounce is the provider's to retry: nothing is suppressed.
+    const soft = await webhook()
+      .set('Authorization', bearer)
+      .send({ ...event, event: 'soft_bounce' })
+      .expect(200);
+    expect(soft.body).toEqual({ received: 1, suppressed: 0 });
+
+    // A hard bounce suppresses the address and marks that message bounced.
+    const hard = await webhook().set('Authorization', bearer).send(event).expect(200);
+    expect(hard.body).toEqual({ received: 1, suppressed: 1 });
+    const bounced = (await history(manager.client, `&userId=${bouncy.id}&channel=email`)).items.find(
+      (row) => row.id === sent.id,
+    )!;
+    expect(bounced.status).toBe('bounced');
+    expect(bounced.detail).toContain('mailbox does not exist');
+    // Batched events with basic authentication are accepted too; junk is ignored.
+    const basic = Buffer.from(`brevo:${TEST_BREVO_WEBHOOK_SECRET}`).toString('base64');
+    const batch = await webhook()
+      .set('Authorization', `Basic ${basic}`)
+      .send([{ ...event, event: 'spam', 'message-id': undefined }, { event: 'delivered' }, 'junk'])
+      .expect(200);
+    expect(batch.body).toEqual({ received: 1, suppressed: 1 });
+
+    // From now on email to that address is not sent; the app and push still are.
+    const emailsBefore = email.sent.length;
+    const second = await raiseDefect();
+    await deliver();
+    const later = (await t.dataSource.query(
+      `select d.channel, d.status, d.detail
+         from corecheck.notification_deliveries d
+         join corecheck.notifications n on n.id = d.notification_id
+        where d.user_id = $1 and n.link = $2
+        order by d.channel`,
+      [bouncy.id, `/defects/${second.defectId}`],
+    )) as Array<{ channel: string; status: string; detail: string | null }>;
+    expect(later.find((row) => row.channel === 'email')).toMatchObject({ status: 'failed' });
+    expect(later.find((row) => row.channel === 'email')!.detail).toMatch(
+      /is blocked after a spam report.*Correct the user’s email address/,
+    );
+    expect(later.find((row) => row.channel === 'in_app')!.status).toBe('sent');
+    expect(email.sent.slice(emailsBefore).some((m) => m.to.toLowerCase() === address.toLowerCase())).toBe(
+      false,
+    );
+    // Others told of the same Defect are still emailed.
+    const others = (await t.dataSource.query(
+      `select d.status, d.detail from corecheck.notification_deliveries d
+         join corecheck.notifications n on n.id = d.notification_id
+        where d.user_id <> $1 and d.channel = 'email' and n.link = $2`,
+      [bouncy.id, `/defects/${second.defectId}`],
+    )) as Array<{ status: string; detail: string | null }>;
+    expect(others.filter((row) => row.status === 'sent').length).toBeGreaterThan(0);
+    expect(others.some((row) => row.status === 'failed' || row.status === 'bounced')).toBe(false);
+    // The customer role cannot list suppressed addresses.
+    await expect(
+      t.dataSource.transaction(async (manager) => {
+        await manager.query(`select set_config('role', 'corecheck_app', true)`);
+        await manager.query('select * from corecheck.email_suppressions');
+      }),
+    ).rejects.toThrow(/permission denied/);
   });
 });

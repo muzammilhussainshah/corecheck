@@ -42,6 +42,7 @@ const STATUS_TONES: Record<NotificationDeliveryStatus, Tone> = {
   failed: 'danger',
   skipped: 'neutral',
   cancelled: 'neutral',
+  bounced: 'danger',
 };
 
 interface Filters {

@@ -42,6 +42,8 @@ export const TEST_SECRETS = {
     '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 };
 
+export const TEST_BREVO_WEBHOOK_SECRET = 'test-brevo-webhook-secret-0123456789';
+
 export interface TestApp {
   app: NestExpressApplication;
   http: ReturnType<typeof supertest>;
@@ -71,6 +73,7 @@ export const createTestApp = async ({
     NOTIFICATION_DELIVERY_SECONDS: '0',
     EMAIL_DRIVER: 'log',
     PUSH_DRIVER: 'log',
+    BREVO_WEBHOOK_SECRET: TEST_BREVO_WEBHOOK_SECRET,
     ...TEST_SECRETS,
   });
 

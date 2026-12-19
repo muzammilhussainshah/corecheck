@@ -36,7 +36,11 @@ Check Path `/health` for the API.
 - Notifications (Milestone 4): `EMAIL_DRIVER=brevo`, `BREVO_API_KEY`,
   `EMAIL_FROM_ADDRESS` (a sender verified in Brevo, with SPF/DKIM on its
   domain), optional `EMAIL_FROM_NAME` (default CoreCheck) and
-  `EMAIL_REPLY_TO`; `PUSH_DRIVER=fcm` and `FCM_SERVICE_ACCOUNT` (the Firebase
+  `EMAIL_REPLY_TO`; `BREVO_WEBHOOK_SECRET` (a random string, at least 24
+  characters) with a Brevo transactional webhook pointing at
+  `<API>/webhooks/brevo`, events Hard bounce, Invalid email, Blocked and
+  Marked as spam, authenticated with that secret as a bearer token;
+  `PUSH_DRIVER=fcm` and `FCM_SERVICE_ACCOUNT` (the Firebase
   service-account JSON, raw or base64). Optional `NOTIFICATION_DELIVERY_SECONDS`
   (default 30, 0 turns the sender off) — how often queued email and push
   messages are sent, retried and escalated. Until the providers are set the

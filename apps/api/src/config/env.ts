@@ -117,6 +117,13 @@ const envObject = z.object({
   EMAIL_FROM_NAME: z.string().trim().min(1).max(80).default('CoreCheck'),
   EMAIL_REPLY_TO: z.email('EMAIL_REPLY_TO must be an email address.').optional(),
   /**
+   * Shared secret Brevo's webhook sends as a bearer token (or as the
+   * password of basic authentication). Bounces, invalid addresses, provider
+   * blocks and spam reports then suppress the address. Unset, the webhook
+   * endpoint is off.
+   */
+  BREVO_WEBHOOK_SECRET: z.string().trim().min(24).max(200).optional(),
+  /**
    * Native push (FRD 26 "Native push provider"): "fcm" sends through
    * Firebase Cloud Messaging, which reaches Android directly and iOS through
    * the APNs key held in the Firebase project; "log" records instead.

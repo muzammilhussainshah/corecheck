@@ -80,7 +80,7 @@ Milestone 4 mein:
 - [x] Brevo transactional client, API key secret, sender/reply-to config; dev/test mein log driver
 - [x] HTML + plain-text email har trigger ke liye, record aur preferences ka link
 - [x] Seat-limit aur org expiry Managers/Admins ko (IAD-005/006)
-- [ ] Bounce/complaint webhook → address suppress (Brevo account milne ke baad)
+- [x] Bounce/complaint webhook → address suppress (`POST /webhooks/brevo`, `BREVO_WEBHOOK_SECRET`)
 - [x] Tests: log driver se recipients, content, retry
 
 ## Phase 5 — Native push (FCM + APNs)

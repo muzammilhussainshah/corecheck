@@ -540,6 +540,7 @@ export const NOTIFICATION_DELIVERY_STATUSES = [
   'failed',
   'skipped',
   'cancelled',
+  'bounced',
 ] as const;
 export type NotificationDeliveryStatus =
   (typeof NOTIFICATION_DELIVERY_STATUSES)[number];
@@ -553,6 +554,7 @@ export const NOTIFICATION_DELIVERY_STATUS_LABELS: Record<
   failed: 'Failed',
   skipped: 'Not sent',
   cancelled: 'Cancelled',
+  bounced: 'Bounced',
 };
 
 export const DEVICE_PLATFORMS = ['ios', 'android'] as const;

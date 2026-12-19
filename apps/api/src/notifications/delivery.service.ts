@@ -19,6 +19,7 @@ import { type AppConfig, InjectConfig } from '../config/app-config.js';
 import { NotificationDeliveryEntity, NotificationEntity } from '../database/entities.js';
 import { TenantDb } from '../database/db-context.js';
 import { renderEmail } from './email-content.js';
+import { SUPPRESSION_LABELS, type SuppressionReason } from './email-events.service.js';
 import { NotificationsService } from './notifications.service.js';
 import { PeopleService } from './people.service.js';
 import { EmailSender, PushSender, type SendOutcome } from './senders.js';
@@ -158,12 +159,20 @@ export class DeliveryService {
     return rows.length;
   }
 
-  private sendEmail(row: QueuedRow, organisation: string): Promise<SendOutcome> {
+  private async sendEmail(row: QueuedRow, organisation: string): Promise<SendOutcome> {
     if (!row.email)
-      return Promise.resolve({
-        status: 'skipped',
-        detail: 'No email address on the user’s account.',
-      });
+      return { status: 'skipped', detail: 'No email address on the user’s account.' };
+    // An address that bounced or reported spam is not written to again: it
+    // would harm the sender's reputation and so everyone else's email.
+    const [suppression] = (await this.db.query(
+      'select reason, suppressed_at as "suppressedAt" from corecheck.email_suppression($1)',
+      [row.email],
+    )) as Array<{ reason: SuppressionReason; suppressedAt: Date }>;
+    if (suppression)
+      return {
+        status: 'failed',
+        detail: `Not sent: ${row.email} is blocked after a ${SUPPRESSION_LABELS[suppression.reason]} on ${suppression.suppressedAt.toISOString().slice(0, 10)}. Correct the user’s email address to receive email again.`,
+      };
     const content = renderEmail(
       {
         kind: row.kind,
