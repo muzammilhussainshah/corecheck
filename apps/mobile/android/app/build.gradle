@@ -102,15 +102,25 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // The upload key lives outside the repo. Its path and passwords come from
+        // ~/.gradle/gradle.properties (CORECHECK_UPLOAD_*), never from this file.
+        if (project.hasProperty('CORECHECK_UPLOAD_STORE_FILE')) {
+            release {
+                storeFile file(CORECHECK_UPLOAD_STORE_FILE)
+                storePassword CORECHECK_UPLOAD_STORE_PASSWORD
+                keyAlias CORECHECK_UPLOAD_KEY_ALIAS
+                keyPassword CORECHECK_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Signed with the CoreCheck upload key when it is configured; otherwise
+            // the debug key, so a machine without the key can still build.
+            signingConfig project.hasProperty('CORECHECK_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
