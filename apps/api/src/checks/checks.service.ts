@@ -64,6 +64,7 @@ import {
   TeamEntity,
 } from '../database/entities.js';
 import { TenantDb } from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PeopleService } from '../notifications/people.service.js';
 import { ComplianceService } from '../plants/compliance.service.js';
@@ -142,6 +143,7 @@ export class ChecksService {
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly notices: NoticesService,
   ) {}
 
   private get db(): EntityManager {
@@ -975,7 +977,13 @@ export class ChecksService {
         `Rejected ${ref}: ${input.comment}`,
         { comment: input.comment },
       );
-      await this.tellContributors(loaded, 'check_returned', `${ref} was rejected`, input.comment!);
+      await this.tellContributors(
+        loaded,
+        'check_returned',
+        `${ref} was rejected`,
+        input.comment!,
+        'No further work on this check; the reviewer’s comment says why.',
+      );
     } else {
       await this.db.update(
         CheckEntity,
@@ -1364,6 +1372,12 @@ export class ChecksService {
       after: { status: 'restricted', note },
       metadata: { checkId: check.id, automatic: true, failed: offline.map((q) => q.text) },
     });
+    await this.notices.plantStatusChanged(
+      plant,
+      'restricted',
+      note,
+      actor.type === 'user' ? actor.id : null,
+    );
   }
 
   /** A completed check puts its meter readings on the plant (MTR-003). */
@@ -1414,9 +1428,14 @@ export class ChecksService {
           ? `${ref}: verification of ${defectRef(defect.refNo)} awaits approval`
           : `${ref} awaits review`,
         body: `${template.name} on ${plant.assetId}.`,
+        action: defect
+          ? 'Review the verification and approve it, or return it for correction.'
+          : 'Review the check: approve, reject or return it for correction.',
+        urgency: defect && ['major', 'critical'].includes(defect.severity) ? 'high' : 'normal',
         link: `/checks/${check.id}`,
         entityType: 'check',
         entityId: check.id,
+        siteId: plant.siteId,
       });
       return;
     }
@@ -1429,9 +1448,12 @@ export class ChecksService {
       kind: 'verification_no_approver',
       title: `${defectRef(defect.refNo)}: no separate approver available`,
       body: `Everyone able to approve verification ${ref} on ${plant.assetId} took part in it. The Defect stays awaiting approval and the plant stays out of service until someone else approves it, or an authorised override is used.`,
+      action: 'Arrange for someone who took no part to approve it, or use an authorised override with a reason.',
+      urgency: 'high',
       link: `/checks/${check.id}`,
       entityType: 'defect',
       entityId: defect.id,
+      siteId: plant.siteId,
     });
     await this.recordDefect(
       SYSTEM,
@@ -1447,15 +1469,18 @@ export class ChecksService {
     kind: 'check_returned',
     title: string,
     body: string,
+    action = 'Correct the answers named in the comment and submit the check again.',
   ): Promise<void> {
     const contributors = await this.contributorIds(loaded.check.id);
     await this.notifications.notify(contributors, {
       kind,
       title,
       body,
+      action,
       link: `/checks/${loaded.check.id}`,
       entityType: 'check',
       entityId: loaded.check.id,
+      siteId: loaded.plant.siteId,
     });
   }
 
@@ -1482,9 +1507,13 @@ export class ChecksService {
         kind,
         title: `${checkRef(check.refNo)} ${what}`,
         body: `${template.name} on ${plant.assetId}${check.dueOn ? `, due ${check.dueOn}` : ''}.`,
+        action: check.dueOn
+          ? `Complete the check by ${check.dueOn}.`
+          : 'Complete the check.',
         link: `/checks/${check.id}`,
         entityType: 'check',
         entityId: check.id,
+        siteId: plant.siteId,
       },
       [this.tenantDb.userId],
     );

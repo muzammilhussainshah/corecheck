@@ -118,9 +118,17 @@ export class DefectRaiser {
           kind: 'defect_raised',
           title: `${ref}: ${DEFECT_SEVERITY_LABELS[question.defectSeverity]} Defect on ${plant.assetId}`,
           body: `${question.text} — ${answerText(answer.value)}`,
+          action: 'Classify the Defect and assign it to someone to repair.',
+          urgency:
+            question.defectSeverity === 'critical'
+              ? 'critical'
+              : question.defectSeverity === 'major'
+                ? 'high'
+                : 'normal',
           link: `/defects/${row.id}`,
           entityType: 'defect',
           entityId: row.id,
+          siteId: plant.siteId,
         },
         // Whoever recorded the answer already knows.
         [actor.id],

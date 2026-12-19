@@ -7,7 +7,11 @@ import type {
   CheckStatus,
   DefectSeverity,
   DefectStatus,
+  DevicePlatform,
+  NotificationChannel,
+  NotificationDeliveryStatus,
   NotificationKind,
+  NotificationUrgency,
   ScheduleBasis,
   ScheduleFrequency,
   ScheduleUnit,
@@ -880,6 +884,8 @@ export class DefectEvidenceEntity {
   @Column('text') contentType!: string;
   @Column('integer') sizeBytes!: number;
   @Column('uuid') uploadedBy!: string;
+  /** The mobile app's id for the file, so a resend is stored once. */
+  @Column('text', { nullable: true }) clientId!: string | null;
   @Column({ type: 'timestamptz', insert: false, update: false })
   uploadedAt!: Date;
   @Column('timestamptz', { nullable: true }) removedAt!: Date | null;
@@ -896,9 +902,70 @@ export class NotificationEntity {
   @Column('text', { nullable: true }) link!: string | null;
   @Column('text', { nullable: true }) entityType!: string | null;
   @Column('uuid', { nullable: true }) entityId!: string | null;
+  @Column('text', { nullable: true }) action!: string | null;
+  @Column('text') urgency!: NotificationUrgency;
+  /** Shared by everyone told of the same event. */
+  @Column('uuid') eventId!: string;
+  @Column('uuid', { nullable: true }) siteId!: string | null;
+  @Column('boolean') showInApp!: boolean;
+  @Column('boolean') escalated!: boolean;
+  @Column('timestamptz', { nullable: true }) escalatedAt!: Date | null;
   @Column({ type: 'timestamptz', insert: false, update: false })
   createdAt!: Date;
   @Column('timestamptz', { nullable: true }) readAt!: Date | null;
+}
+
+@Entity({ schema: SCHEMA, name: 'notification_rules' })
+export class NotificationRuleEntity {
+  @PrimaryColumn('uuid') orgId!: string;
+  @PrimaryColumn('text') kind!: NotificationKind;
+  @Column('text', { array: true }) channels!: NotificationChannel[];
+  @Column('boolean') mandatory!: boolean;
+  @Column('uuid', { array: true }) recipientRoleIds!: string[];
+  @Column('integer', { nullable: true }) escalateAfterHours!: number | null;
+  @Column('uuid', { array: true }) escalateRoleIds!: string[];
+  @Column('timestamptz') updatedAt!: Date;
+  @Column('uuid', { nullable: true }) updatedBy!: string | null;
+}
+
+@Entity({ schema: SCHEMA, name: 'notification_preferences' })
+export class NotificationPreferenceEntity {
+  @Column('uuid') orgId!: string;
+  @PrimaryColumn('uuid') userId!: string;
+  @PrimaryColumn('text') kind!: NotificationKind;
+  @PrimaryColumn('text') channel!: NotificationChannel;
+  @Column('boolean') enabled!: boolean;
+  @Column('timestamptz') updatedAt!: Date;
+}
+
+@Entity({ schema: SCHEMA, name: 'notification_deliveries' })
+export class NotificationDeliveryEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column('uuid') orgId!: string;
+  @Column('uuid') notificationId!: string;
+  @Column('uuid') userId!: string;
+  @Column('text') channel!: NotificationChannel;
+  @Column('text') status!: NotificationDeliveryStatus;
+  @Column('text', { nullable: true }) detail!: string | null;
+  @Column('integer') attempts!: number;
+  @Column('timestamptz') nextAttemptAt!: Date;
+  @Column('text', { nullable: true }) providerId!: string | null;
+  @Column({ type: 'timestamptz', insert: false, update: false })
+  createdAt!: Date;
+  @Column('timestamptz', { nullable: true }) sentAt!: Date | null;
+}
+
+@Entity({ schema: SCHEMA, name: 'device_push_tokens' })
+export class DevicePushTokenEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column('uuid') orgId!: string;
+  @Column('uuid') userId!: string;
+  @Column('uuid') sessionId!: string;
+  @Column('text') platform!: DevicePlatform;
+  @Column('text') token!: string;
+  @Column({ type: 'timestamptz', insert: false, update: false })
+  createdAt!: Date;
+  @Column('timestamptz') lastSeenAt!: Date;
 }
 
 @Entity({ schema: SCHEMA, name: 'template_imports' })
@@ -974,6 +1041,10 @@ export const ENTITIES = [
   DefectEntity,
   DefectEvidenceEntity,
   NotificationEntity,
+  NotificationRuleEntity,
+  NotificationPreferenceEntity,
+  NotificationDeliveryEntity,
+  DevicePushTokenEntity,
   TemplateImportEntity,
   TemplateImportRowEntity,
 ];

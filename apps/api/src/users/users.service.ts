@@ -39,7 +39,13 @@ import {
   UserSiteEntity,
   UserTeamEntity,
 } from '../database/entities.js';
-import { SystemDb, TenantDb } from '../database/db-context.js';
+import {
+  enterTenantRole,
+  runInTenantContext,
+  SystemDb,
+  TenantDb,
+} from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 import {
   type Actor,
   actorFrom,
@@ -163,6 +169,7 @@ export class UsersService {
     private readonly hasher: SecretHasher,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly notices: NoticesService,
   ) {}
 
   private get db(): EntityManager {
@@ -726,8 +733,8 @@ export class UsersService {
    * written separately (IAD-005: the limit being reached is worth knowing).
    */
   private async recordSeatLimitReached(auth: CustomerAuth): Promise<void> {
-    await this.systemDb.transaction((manager) =>
-      this.audit.record(manager, {
+    await this.systemDb.transaction(async (manager) => {
+      await this.audit.record(manager, {
         scope: 'tenant',
         orgId: auth.orgId,
         actor: userActor(auth),
@@ -736,8 +743,15 @@ export class UsersService {
         entityId: auth.orgId,
         summary:
           'A user could not be activated because all licensed seats are in use',
-      }),
-    );
+      });
+      // Managers and Admins are told too (IAD-005), under the organisation's
+      // row-level security like any customer write.
+      await enterTenantRole(manager, auth.orgId, auth.userId);
+      await runInTenantContext(
+        { manager, orgId: auth.orgId, userId: auth.userId },
+        () => this.notices.seatLimitReached(),
+      );
+    });
   }
 
   private record(

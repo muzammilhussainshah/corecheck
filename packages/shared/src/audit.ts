@@ -152,6 +152,13 @@ export const AUDIT_ACTIONS = {
   'defect.closed': 'Defect closed',
   'defect.reopened': 'Defect reopened',
   'defect.exported': 'Defect list exported',
+
+  // Notifications (NTF-003, NTF-004)
+  'notification.rule_changed': 'Notification settings changed',
+  'notification.preference_changed': 'Notification preference changed',
+  'notification.escalated': 'Notification escalated',
+  'device.registered': 'Mobile device registered for push',
+  'device.removed': 'Mobile device removed from push',
   'plant.defect_override': 'Returned to service despite an open Defect',
 
   // Internal provisioning (IAD-004)
@@ -200,6 +207,8 @@ export const AUDIT_CATEGORIES = [
   { key: 'check', label: 'Checks' },
   { key: 'defect', label: 'Defects' },
   { key: 'seat_limit', label: 'Seats' },
+  { key: 'notification', label: 'Notifications' },
+  { key: 'device', label: 'Mobile devices' },
   { key: 'organisation', label: 'Organisations' },
   { key: 'staff', label: 'CoreCheck staff' },
   { key: 'poc', label: 'Offline sync' },

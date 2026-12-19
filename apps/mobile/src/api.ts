@@ -6,10 +6,14 @@ import {
   type ChangePinInput,
   type CheckDetail,
   type CheckSummary,
+  type DefectDetail,
+  type DevicePlatform,
   ERROR_CODES,
   type LoginResponse,
   type MeResponse,
+  type MobileDefectsResponse,
   type MobileSyncResponse,
+  type NotificationList,
   type Paginated,
   type PlantDetail,
 } from '@corecheck/shared';
@@ -58,8 +62,46 @@ export class RequestFailed extends Error {
   get sessionEnded(): boolean {
     return (
       this.error.statusCode === 401 ||
-      this.error.code === ERROR_CODES.ACCOUNT_LOCKED
+      this.error.code === ERROR_CODES.ACCOUNT_LOCKED ||
+      this.accessEnded
     );
+  }
+
+  /**
+   * The user's access is over, not merely the session: the account was
+   * deactivated or the organisation closed. Their data is removed from the
+   * device (MOB-008).
+   */
+  get accessEnded(): boolean {
+    return (
+      this.error.code === ERROR_CODES.ACCOUNT_INACTIVE ||
+      this.error.code === ERROR_CODES.ORG_ARCHIVED
+    );
+  }
+
+  /**
+   * Nothing can be sent for now, whatever it is: the organisation is
+   * read-only or suspended, a new PIN must be chosen, or too many requests.
+   * The queue is kept for later, never dropped.
+   */
+  get blocked(): boolean {
+    return (
+      this.error.statusCode === 429 ||
+      (
+        [
+          ERROR_CODES.ORG_READ_ONLY,
+          ERROR_CODES.ORG_SUSPENDED,
+          ERROR_CODES.ORG_NOT_STARTED,
+          ERROR_CODES.PIN_CHANGE_REQUIRED,
+          ERROR_CODES.RATE_LIMITED,
+        ] as string[]
+      ).includes(this.error.code)
+    );
+  }
+
+  /** The server cannot accept it as sent: a fix on the device is needed. */
+  get invalid(): boolean {
+    return this.error.statusCode === 400 || this.error.statusCode === 413;
   }
 }
 
@@ -201,4 +243,91 @@ export const plantChecks = async (plantId: string): Promise<CheckSummary[]> => {
     ),
   );
   return [...overdue!.items, ...due!.items];
+};
+
+// ---------------------------------------------------------------- defects
+
+/** The Defects to keep on the device, plus any it already holds (FRD 21). */
+export const mobileDefects = (ids: string[]) =>
+  request<MobileDefectsResponse>(
+    `/mobile/defects${ids.length ? `?ids=${ids.join(',')}` : ''}`,
+  );
+
+export const defect = (id: string) => request<DefectDetail>(`/defects/${id}`);
+
+export const startDefect = (id: string, startedAt: string) =>
+  request<DefectDetail>(`/defects/${id}/start`, {
+    method: 'POST',
+    body: JSON.stringify({ startedAt }),
+  });
+
+export const recordDefectWork = (
+  id: string,
+  work: {
+    correctiveAction: string;
+    repairNotes: string;
+    recordedAt: string;
+    baseRecordedAt: string | null;
+    force?: boolean;
+  },
+) =>
+  request<DefectDetail>(`/defects/${id}/work`, {
+    method: 'POST',
+    body: JSON.stringify(work),
+  });
+
+/** Sends a repair photo; its device id lets a resend be stored once. */
+export const uploadDefectEvidence = (file: {
+  id: string;
+  defectId: string;
+  uri: string;
+  fileName: string;
+  mime: string;
+}) => {
+  const form = new FormData();
+  form.append('clientId', file.id);
+  form.append('file', {
+    uri: file.uri,
+    type: file.mime,
+    name: file.fileName,
+  } as unknown as Blob);
+  return request<DefectDetail>(`/defects/${file.defectId}/evidence`, {
+    method: 'POST',
+    body: form,
+  });
+};
+
+/** Starts the verification check for a Defect (online only). */
+export const startVerification = (id: string, templateId: string) =>
+  request<DefectDetail>(`/defects/${id}/verification`, {
+    method: 'POST',
+    body: JSON.stringify({ templateId }),
+  });
+
+// ---------------------------------------------------------- notifications
+
+export const notifications = () => request<NotificationList>('/notifications');
+
+export const markNotificationsRead = (ids: string[] | 'all') =>
+  request<NotificationList>('/notifications/read', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+
+/** Registers this session's push token (NTF-001); replaced at each sign-in. */
+export const registerDevice = (token: string, platform: DevicePlatform) =>
+  request<unknown>('/mobile/devices', {
+    method: 'POST',
+    body: JSON.stringify({ token, platform }),
+  });
+
+/** A stored file (evidence photo) as an image source with the session's token. */
+export const fileSource = async (
+  path: string,
+): Promise<{ uri: string; headers: Record<string, string> }> => {
+  const token = await getToken();
+  return {
+    uri: `${await getServer()}${path}`,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  };
 };

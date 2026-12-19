@@ -91,8 +91,7 @@ requests for 1 seat).
 - Photos: type checked by magic bytes; EXIF/GPS, IPTC, XMP and comments
   stripped server-side; picker requests no metadata (EVD-004).
 - Evidence: `test/poc-sync.int-spec.ts` (7 tests) and mobile `model.test.ts`.
-- M4 hardening: SQLCipher encryption with a Keychain-held key, background
-  sync, conflict UI for drafts.
+- Milestone 4 hardening: section 18.
 
 ## 7. Measurable targets (NFR-004)
 
@@ -107,14 +106,18 @@ requests for 1 seat).
 
 ## 8. Providers (FRD 26)
 
-Email: Brevo (M4). Push: Firebase Cloud Messaging + APNs (M4). Storage:
+Email: Brevo. Push: Firebase Cloud Messaging, which reaches iOS through
+APNs. Both are the client's accounts (ITDR); until they are set the API uses
+log drivers (section 18). Storage:
 Supabase Storage. Error monitoring: Sentry (to be added with production).
 
 ## 9. Documented security exceptions (SEC-005)
 
 - Antivirus scanning of uploads is not in M1; files are type-validated and
   metadata-stripped.
-- Local mobile database is unencrypted in the PoC (encrypted in M4).
+- Local mobile database: encrypted with SQLCipher since Milestone 4
+  (section 18); a development build without SQLCipher says so on its Sync
+  screen.
 - IP rate limit trusts `X-Forwarded-For` behind the proxy; account lockout
   is the primary brute-force control.
 
@@ -327,8 +330,129 @@ Migration `1761700000000-checks-and-defects.ts`.
 
 | Item                         | Status                                                                                                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile hardening (M4)        | Encrypting the device database (SQLCipher) and background sync, per section 6. |
-| Email and push notifications | In-app only; overdue and approval alerts are recorded so Brevo email and push can send them later (NTF-002).                                                                           |
+| Mobile hardening (M4)        | Done in Milestone 4 (section 18). |
+| Email and push notifications | Done in Milestone 4 (section 18); live sending needs the client's Brevo and Firebase accounts.                                                                                         |
 | Staging sign-off             | Run `db:migrate` on staging; set `SCHEDULE_SWEEP_MINUTES` if 15 minutes is not wanted.                                                                                                  |
 | Reports (FRD 18)             | The standard reports (Check History, Defect Register and the others) are not built; the Reports page is a placeholder. The Checks and Defects lists export as CSV with their filters. Confirm the reports milestone. |
 | Interpretations to confirm   | Appendix B lists applicable plant types as required: an empty list is read as "all plant types". DFW-011 lets Supervisors reopen Defects but Appendix C does not: Appendix C is followed (Manager and Admin). Collaboration refreshes every 10 seconds rather than live push (CHK-003). |
+
+## 18. Milestone 4 design (FRD 13, 17, 21)
+
+### Notifications (FRD 17)
+
+- **One event, one row per recipient.** `notify()` runs in the transaction of
+  the change that causes it: it writes a `notifications` row per recipient
+  (kind, title, body, required action, urgency, link, site) and a
+  `notification_deliveries` row per channel. A rolled-back change sends
+  nothing. In-app rows are delivered at once; email and push rows are queued.
+- **Rules (NTF-003).** `notification_rules` holds, per organisation and
+  trigger: channels, mandatory, extra recipient roles (within the record's
+  site) and escalation (hours, roles). No row means every channel, optional.
+  Admins edit them on Manage › Notifications (`notifications.configure`);
+  changes are audited.
+- **Preferences (NTF-004).** `notification_preferences` (user × trigger ×
+  channel) only turn off what is not mandatory; the server refuses the rest
+  (`NOTIFICATION_MANDATORY`). Users choose on My profile › Notifications.
+- **Sending (NTF-006).** `DeliverySweepService` runs every
+  `NOTIFICATION_DELIVERY_SECONDS` under an advisory lock, one transaction per
+  organisation, taking queued rows with `FOR UPDATE SKIP LOCKED`. Before each
+  send it checks the recipient is still active and can still see the record's
+  site; if not the row is cancelled with the reason. Failures retry after 1,
+  5, 15 and 60 minutes and are marked failed after 5 attempts.
+- **Escalation.** For overdue checks, checks awaiting review, Defects raised
+  or assigned and verifications awaiting approval: once the rule's hours pass
+  and the record is still waiting, the escalation roles who were not told are
+  notified once, marked Escalated, with higher urgency; audited.
+- **Content (NTF-005).** Title names the plant and record; body the event;
+  the required action is separate; urgency follows Defect severity and
+  overdue/restricted states. Emails (HTML and text) link to the record and to
+  the user's preferences; push carries only title, body and the record link.
+- **New triggers (NTF-002).** Plant status changed (to those who can return
+  plant to service), document expiring within its warning period and
+  expired, seat limit reached and organisation expiring (IAD-005/006, to
+  those who manage users).
+- **Current access (NTF-006, MOB-008).** The in-app list shows only
+  notifications about sites the user can still see, so one sent before
+  access was removed is not shown afterwards; queued email and push are
+  re-checked before sending.
+- **History (NTF-007).** Manage › Notification history lists every delivery
+  with status, attempts and reason, for Managers and Admins
+  (`audit.view_operational`) within their sites.
+- **Providers.** `EmailSender` (Brevo transactional API) and `PushSender`
+  (FCM HTTP v1 with a service-account JWT; tokens the provider reports
+  invalid are deleted). The `log` drivers stand in until the client's
+  accounts exist; in production they record the delivery as skipped.
+- **Push tokens.** `device_push_tokens` ties a token to a mobile session:
+  only live sessions are sent to, and sign-out deletes it. A token
+  registered again moves to the new session, across organisations.
+
+### Mobile offline (FRD 21)
+
+- **Encrypted store (MOB-008).** The device database is SQLCipher
+  (op-sqlite); a 256-bit key is made on the device on first use and kept in
+  the Keychain / Android Keystore (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`). The
+  unencrypted database of earlier versions is exported into the encrypted one
+  with `sqlcipher_export`, unsynced work included, then deleted.
+- **Local data lifetime.** Signing out first tries to sync; anything still
+  unsent is named and the user confirms before it is deleted. The user's data
+  is removed on sign-out, when another person signs in on the device, and
+  when the server reports the account deactivated or the organisation closed.
+  An expired or replaced session keeps the work for the same user.
+- **Defect work offline.** `GET /mobile/defects` returns the user's open and
+  in-progress Defects within scope plus those the device holds that the user
+  may still work on; anything missing is removed from the device. Start,
+  corrective work and repair photos are queued in order. Start keeps the
+  device time and is idempotent; photos carry a device id so a resend is kept
+  once; work carries its device time and the recorded time it was based on.
+- **Conflicts (MOB-007).** Work someone else recorded after the device's
+  base is refused with `WORK_CONFLICT` and theirs; the app shows both and the
+  user keeps theirs or forces theirs out. The user's own newer edit is never
+  replaced by an older one. For checks the newer answer stands and the device
+  now tells the user whose answer was kept; the first submission wins.
+- **Failure recovery.** Each failed item is handled alone: a photo the
+  server will not take (or that fails three times on the server) is kept and
+  marked, with Retry and Remove; a submission waits while any of its photos is
+  still on the device; a submission found incomplete keeps its answers for
+  the user to finish; only a final refusal (submitted first by someone else,
+  no longer the user's) drops that record's queued work, and says so. When
+  the organisation is read-only or suspended, a new PIN is required or the
+  server is busy, nothing is dropped: the queue waits and the user is told.
+- **Submitted record stays visible (MOB-007).** A check someone else
+  submitted first, or any check the user cannot work on, opens read-only
+  from the refusal message, the Sync screen or a plant.
+- **Evidence (MOB-002, DFW-003).** The Defect screen shows the failed
+  answer's photos and the repair photos (online), and says when the
+  verification needs corrective action or repair evidence.
+- **Sync status.** Home screens show online state, changes waiting and items
+  needing attention; the Sync screen lists what is waiting by type and every
+  problem with its actions.
+- **When it syncs.** At sign-in, when the connection returns, when the app
+  returns to the foreground, every 2 minutes while open, when a push arrives
+  while open, and on "Sync now" / pull to refresh.
+- **Push and alerts.** React Native Firebase registers the session's token
+  (permission asked on iOS and Android 13+); a tap opens the check or Defect.
+  The Alerts tab lists in-app notifications, kept for offline viewing.
+
+## 19. Milestone 4 acceptance evidence
+
+| ITDR acceptance criterion | Evidence |
+| --- | --- |
+| Defects raised only when the template trigger is on | `checks.int-spec.ts` (M3) |
+| No closure before mandatory verification | `checks.int-spec.ts`, browser test (M3) |
+| No approving your own verification under separation | `checks.int-spec.ts`, browser test (M3) |
+| Closing a Defect does not return plant to service | `checks.int-spec.ts`, browser test (M3) |
+| The original failure stays visible after override or closure | `checks.int-spec.ts`, browser test (M3) |
+| Inspections completed offline sync later | `mobile-checks.int-spec.ts`, `mobile-defects.int-spec.ts`, mobile `sync.test.ts` |
+| A later offline submission does not overwrite the first | `mobile-checks.int-spec.ts`, mobile `sync.test.ts` |
+| Revoked access is enforced when the device reconnects | `mobile-checks.int-spec.ts`, `mobile-defects.int-spec.ts` (reassigned, closed, site removed), mobile `sync.test.ts`, `defects.test.ts` |
+| Failed evidence uploads can be retried without losing the inspection | mobile `sync.test.ts` ("keeps the inspection when a photo is refused…") |
+| Required email, in-app and push notifications are delivered | `notifications.int-spec.ts` (13 tests: channels, mandatory, preferences, scope re-check, retry and give-up, invalid tokens, escalation, history, new triggers) |
+
+## 20. Milestone 4 items open
+
+| Item | Status |
+| --- | --- |
+| Provider accounts | Brevo (sender domain with SPF/DKIM) and the Firebase project with the APNs key are the client's (ITDR). Until then email and push are recorded as not sent. Setup: `docs/environments.md`. |
+| iOS build | Pods must be reinstalled on a Mac (`pod install`): React Native Firebase links static frameworks, and SQLCipher replaces SQLite. |
+| Background sync while the app is closed | Not added: sync runs whenever the app is open or reopened (see "When it syncs"). OS background tasks can follow if the client wants them. |
+| Staging sign-off | Run `db:migrate` on staging and set the notification variables. |

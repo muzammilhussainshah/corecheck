@@ -43,6 +43,39 @@ export class PeopleService {
     return rows.map((row) => row.id);
   }
 
+  /**
+   * Active users of the given roles whose scope covers the site; with no
+   * site (an organisation-wide event), every active user of those roles.
+   */
+  async withRoles(roleIds: string[], siteId: string | null): Promise<string[]> {
+    if (roleIds.length === 0) return [];
+    const rows = (await this.db.query(
+      `select u.id
+         from corecheck.users u
+         join corecheck.roles r on r.id = u.role_id
+        where u.status = 'active'
+          and u.role_id = any($1::uuid[])
+          and ($2::uuid is null
+               or r.org_wide_scope
+               or exists (select 1 from corecheck.user_sites us
+                           where us.user_id = u.id and us.site_id = $2))`,
+      [roleIds, siteId],
+    )) as Array<{ id: string }>;
+    return rows.map((row) => row.id);
+  }
+
+  /** Active users holding `permission`, whatever their sites. */
+  async withPermissionAnywhere(permission: PermissionCode): Promise<string[]> {
+    const rows = (await this.db.query(
+      `select u.id
+         from corecheck.users u
+         join corecheck.role_permissions rp on rp.role_id = u.role_id and rp.permission = $1
+        where u.status = 'active'`,
+      [permission],
+    )) as Array<{ id: string }>;
+    return rows.map((row) => row.id);
+  }
+
   /** The people an assignment reaches: the user, team and discipline members. */
   async reached(assignment: Assignment, siteId: string): Promise<string[]> {
     const rows = (await this.db.query(

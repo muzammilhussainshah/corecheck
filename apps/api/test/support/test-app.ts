@@ -68,6 +68,9 @@ export const createTestApp = async ({
     // Tests run the document expiry check themselves when they need it.
     COMPLIANCE_SWEEP_MINUTES: '0',
     SCHEDULE_SWEEP_MINUTES: '0',
+    NOTIFICATION_DELIVERY_SECONDS: '0',
+    EMAIL_DRIVER: 'log',
+    PUSH_DRIVER: 'log',
     ...TEST_SECRETS,
   });
 

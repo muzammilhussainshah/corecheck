@@ -51,6 +51,7 @@ import {
   UserEntity,
 } from '../database/entities.js';
 import { TenantDb } from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 import { COMPLIANCE_SQL, ComplianceService } from './compliance.service.js';
 
 type CreateInput = z.output<typeof createPlantSchema>;
@@ -160,6 +161,7 @@ export class PlantsService {
     private readonly clock: Clock,
     private readonly compliance: ComplianceService,
     private readonly statusEvents: PlantStatusEvents,
+    private readonly notices: NoticesService,
   ) {}
 
   private get db(): EntityManager {
@@ -854,6 +856,8 @@ export class PlantsService {
     );
     if (change.status === 'approved' && !plant.archivedAt)
       await this.statusEvents.inService(userActor(auth), plant.id);
+    if (change.status === 'approved' || change.status === 'restricted')
+      await this.notices.plantStatusChanged(plant, change.status, change.note, auth.userId);
   }
 
   /** The site must be one of the user's and still in use. */

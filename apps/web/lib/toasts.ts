@@ -87,4 +87,6 @@ export const SUCCESS_MESSAGES: Record<string, SuccessMessage> = {
   recordMeterReading: 'Reading saved.',
   correctMeterReading: 'Reading corrected. The original stays in the history.',
   createPocCheck: 'Check created.',
+  setNotificationPreference: 'Notification preference saved.',
+  updateNotificationRule: (_arg, result) => `“${result.label}” settings saved.`,
 };

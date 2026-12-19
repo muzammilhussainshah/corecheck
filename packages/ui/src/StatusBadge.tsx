@@ -24,9 +24,12 @@ export type Tone = keyof typeof TONES;
  */
 export const Pill = ({
   tone = 'neutral',
+  size = 'md',
   children,
 }: {
   tone?: Tone;
+  /** `xs` for a compact tag beside other text. */
+  size?: 'xs' | 'md';
   children: ReactNode;
 }) => (
   <Box
@@ -35,9 +38,9 @@ export const Pill = ({
       display: 'inline-flex',
       alignItems: 'center',
       gap: 6,
-      padding: '4px 12px',
+      padding: size === 'xs' ? '1px 8px' : '4px 12px',
       borderRadius: 999,
-      fontSize: 13,
+      fontSize: size === 'xs' ? 11 : 13,
       fontWeight: 500,
       lineHeight: 1.4,
       whiteSpace: 'nowrap',

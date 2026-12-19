@@ -83,6 +83,12 @@ const ICONS = {
     'M6.657 18C4.085 18 2 15.993 2 13.517c0-2.475 2.085-4.482 4.657-4.482c.393-1.762 1.794-3.2 3.675-3.773c1.88-.572 3.956-.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927-1.551 3.487-3.465 3.487H6.657 M10 13l2 2l3-3',
   message:
     'M8 9h8 M8 13h6 M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z',
+  bell: 'M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6 M9 17v1a3 3 0 0 0 6 0v-1',
+  warning:
+    'M12 9v4 M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87L13.637 3.59a1.914 1.914 0 0 0-3.274 0z M12 16h.01',
+  shield:
+    'M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1-8.5 15a12 12 0 0 1-8.5-15a12 12 0 0 0 8.5-3 M9 12l2 2l4-4',
+  trash: 'M4 7h16 M10 11v6 M14 11v6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12 M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3',
 };
 
 export type IconName = keyof typeof ICONS;
@@ -763,4 +769,81 @@ export const styles = StyleSheet.create({
   thumbnail: { width: 84, height: 84, borderRadius: 12 },
   unit: { fontSize: 15, fontWeight: '600', color: colors.muted },
   cameraBox: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
+});
+
+export interface Tab<K extends string> {
+  key: K;
+  label: string;
+  icon: IconName;
+  /** A count shown on the tab, e.g. unread alerts. */
+  badge?: number;
+}
+
+/** The bar of main sections along the bottom of the home screens. */
+export function TabBar<K extends string>({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: Tab<K>[];
+  active: K;
+  onChange: (key: K) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[tabStyles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.key === active;
+        const tint = selected ? colors.brand : colors.muted;
+        return (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge}` : tab.label}
+            onPress={() => onChange(tab.key)}
+            style={tabStyles.tab}
+          >
+            <View>
+              <Icon name={tab.icon} color={tint} size={24} />
+              {!!tab.badge && (
+                <View style={tabStyles.badge}>
+                  <Text style={tabStyles.badgeText}>{tab.badge > 99 ? '99+' : tab.badge}</Text>
+                </View>
+              )}
+            </View>
+            <Text style={[tabStyles.label, { color: tint }]}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const tabStyles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 8,
+  },
+  tab: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48 },
+  label: { fontSize: 12, fontWeight: '600' },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });

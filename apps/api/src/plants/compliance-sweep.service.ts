@@ -8,6 +8,7 @@ import { DataSource } from 'typeorm';
 import type { AuditActor } from '../audit/audit.service.js';
 import { type AppConfig, InjectConfig } from '../config/app-config.js';
 import { enterTenantRole, runInTenantContext } from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 import { ComplianceService } from './compliance.service.js';
 
 /** Recorded as the actor of restrictions the schedule applies. */
@@ -38,6 +39,7 @@ export class ComplianceSweepService
   constructor(
     private readonly dataSource: DataSource,
     private readonly compliance: ComplianceService,
+    private readonly notices: NoticesService,
     @InjectConfig() private readonly config: AppConfig,
   ) {}
 
@@ -73,7 +75,14 @@ export class ComplianceSweepService
           `select id from corecheck.organisations where status = 'active'`,
         )) as Array<{ id: string }>;
         let restricted = 0;
-        for (const { id } of orgs) restricted += await this.sweepOrg(id);
+        for (const { id } of orgs) {
+          try {
+            restricted += await this.sweepOrg(id);
+          } catch (error) {
+            // One organisation's failure must not stop the others.
+            this.logger.error(`Document expiry check failed for ${id}: ${String(error)}`);
+          }
+        }
         if (restricted > 0)
           this.logger.log(
             `Restricted ${restricted} plant with expired documents.`,
@@ -88,12 +97,18 @@ export class ComplianceSweepService
     }
   }
 
-  private sweepOrg(orgId: string): Promise<number> {
+  /** One organisation's run; tests call it directly. */
+  sweepOrg(orgId: string): Promise<number> {
     return this.dataSource.transaction(async (manager) => {
       await enterTenantRole(manager, orgId, NO_USER);
-      return runInTenantContext({ manager, orgId, userId: NO_USER }, () =>
-        this.compliance.enforce(SWEEP_ACTOR),
-      );
+      return runInTenantContext({ manager, orgId, userId: NO_USER }, async () => {
+        const restricted = await this.compliance.enforce(SWEEP_ACTOR);
+        // Documents nearing or past expiry, and the account nearing its end
+        // date, are told once each (NTF-002, IAD-006).
+        await this.notices.documentExpiry();
+        await this.notices.organisationExpiring();
+        return restricted;
+      });
     });
   }
 }

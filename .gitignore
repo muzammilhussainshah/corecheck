@@ -34,3 +34,7 @@ Thumbs.db
 test-results/
 playwright-report/
 .playwright-mcp/
+
+# Firebase app files hold the client's project details: added per build, not committed
+apps/mobile/android/app/google-services.json
+apps/mobile/ios/CoreCheck/GoogleService-Info.plist

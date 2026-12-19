@@ -1,9 +1,10 @@
 'use client';
 
-import { Card, SimpleGrid, Title } from '@mantine/core';
+import { Box, Card, SimpleGrid, Title } from '@mantine/core';
 import { type DetailItem, DetailList } from '@corecheck/ui';
 import { AppPageHeader } from '../../../components/AppPageHeader';
 import { ChangePinForm } from '../../../components/ChangePinForm';
+import { NotificationPreferencesCard } from '../../../components/NotificationPreferencesCard';
 import {
   useDisciplinesQuery,
   useSitesQuery,
@@ -73,6 +74,11 @@ export default function ProfilePage() {
           <ChangePinForm temporary={false} onChanged={() => undefined} />
         </Card>
       </SimpleGrid>
+      {can('notifications.view_own') && (
+        <Box mt="md">
+          <NotificationPreferencesCard />
+        </Box>
+      )}
     </>
   );
 }

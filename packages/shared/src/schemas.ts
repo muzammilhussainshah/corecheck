@@ -9,6 +9,11 @@ import {
   CHECK_STATUSES,
   CHECK_VIEWS,
   DEFECT_STATUSES,
+  DEVICE_PLATFORMS,
+  ESCALATABLE_NOTIFICATION_KINDS,
+  NOTIFICATION_CHANNELS,
+  NOTIFICATION_DELIVERY_STATUSES,
+  NOTIFICATION_KINDS,
   SCHEDULE_BASES,
   SCHEDULE_FREQUENCIES,
   SCHEDULE_UNITS,
@@ -1044,11 +1049,32 @@ export const assignDefectSchema = z.object({
 });
 export type AssignDefectInput = z.input<typeof assignDefectSchema>;
 
+/** A time on the device, e.g. when offline work was done (MOB-005). */
+const deviceTime = z.iso.datetime({
+  offset: true,
+  error: 'Give the time as an ISO date and time.',
+});
+
 export const recordDefectWorkSchema = z.object({
   correctiveAction: optionalText('Corrective action', 2000),
   repairNotes: optionalText('Repair notes', 2000),
+  /** When the work was written, on the device; never later than now. */
+  recordedAt: deviceTime.optional(),
+  /**
+   * The recorded time of the work the device last saw (null: none). Sent by
+   * the mobile app so work someone else recorded since is not overwritten
+   * unseen; `force` keeps the device's version after the user has seen both.
+   */
+  baseRecordedAt: deviceTime.nullable().optional(),
+  force: z.boolean().optional(),
 });
 export type RecordDefectWorkInput = z.input<typeof recordDefectWorkSchema>;
+
+export const startDefectSchema = z.object({
+  /** When the work started, on the device. */
+  startedAt: deviceTime.optional(),
+});
+export type StartDefectInput = z.input<typeof startDefectSchema>;
 
 export const startVerificationSchema = z.object({
   templateId: requiredId('Verification template'),
@@ -1297,3 +1323,90 @@ export const mobileSyncQuerySchema = z.object({
     .pipe(z.array(z.uuid())),
 });
 export type MobileSyncQuery = z.input<typeof mobileSyncQuerySchema>;
+
+/** Defects the mobile app also keeps, e.g. one opened from a plant. */
+export const mobileDefectsQuerySchema = mobileSyncQuerySchema;
+export type MobileDefectsQuery = MobileSyncQuery;
+
+// ------------------------------------------------------ notifications
+
+const roleIdList = z
+  .array(id)
+  .max(20, 'Choose up to 20 roles.')
+  .default([])
+  .transform((ids) => [...new Set(ids)]);
+
+export const notificationRuleSchema = z
+  .object({
+    channels: z
+      .array(z.enum(NOTIFICATION_CHANNELS))
+      .min(1, 'Choose at least one channel.')
+      .transform((list) => [...new Set(list)]),
+    mandatory: z.boolean(),
+    recipientRoleIds: roleIdList,
+    escalateAfterHours: z.coerce
+      .number()
+      .int('Enter whole hours.')
+      .min(1, 'Escalate after at least 1 hour.')
+      .max(720, 'Escalate within 720 hours (30 days).')
+      .nullable()
+      .default(null),
+    escalateRoleIds: roleIdList,
+  })
+  .superRefine((rule, ctx) => {
+    if (rule.escalateAfterHours !== null && rule.escalateRoleIds.length === 0)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['escalateRoleIds'],
+        message: 'Choose who is told when it escalates.',
+      });
+    if (rule.escalateAfterHours === null && rule.escalateRoleIds.length > 0)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['escalateAfterHours'],
+        message: 'Enter after how many hours it escalates.',
+      });
+  });
+export type NotificationRuleInput = z.input<typeof notificationRuleSchema>;
+
+export const notificationKindParamSchema = z.enum(NOTIFICATION_KINDS, {
+  error: 'Unknown notification trigger.',
+});
+
+/** Kinds that can escalate; others must not carry escalation settings. */
+export const canEscalate = (kind: (typeof NOTIFICATION_KINDS)[number]) =>
+  ESCALATABLE_NOTIFICATION_KINDS.includes(kind);
+
+export const notificationPreferenceSchema = z.object({
+  kind: z.enum(NOTIFICATION_KINDS),
+  channel: z.enum(NOTIFICATION_CHANNELS),
+  enabled: z.boolean(),
+});
+export type NotificationPreferenceInput = z.input<
+  typeof notificationPreferenceSchema
+>;
+
+export const listNotificationDeliveriesQuerySchema =
+  paginationQuerySchema.extend({
+    kind: z.enum(NOTIFICATION_KINDS).optional(),
+    channel: z.enum(NOTIFICATION_CHANNELS).optional(),
+    status: z.enum(NOTIFICATION_DELIVERY_STATUSES).optional(),
+    userId: id.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    search: z.string().trim().max(100).optional(),
+  });
+export type ListNotificationDeliveriesQuery = z.input<
+  typeof listNotificationDeliveriesQuerySchema
+>;
+
+export const registerDeviceSchema = z.object({
+  /** The Firebase Cloud Messaging registration token. */
+  token: z.string().trim().min(20).max(4096),
+  platform: z.enum(DEVICE_PLATFORMS),
+});
+export type RegisterDeviceInput = z.input<typeof registerDeviceSchema>;
+
+export const removeDeviceSchema = z.object({
+  token: z.string().trim().min(20).max(4096),
+});

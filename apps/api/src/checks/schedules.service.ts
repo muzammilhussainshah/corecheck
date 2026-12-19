@@ -469,9 +469,12 @@ export class SchedulesService {
         kind: 'check_overdue',
         title: `${checkRef(check.refNo)} is overdue`,
         body: `${check.templateName} on ${check.assetId} was due ${check.dueOn}.`,
+        action: 'Complete the check now, or reschedule or reassign it.',
+        urgency: 'high',
         link: `/checks/${check.id}`,
         entityType: 'check',
         entityId: check.id,
+        siteId: check.siteId,
       });
       await this.db.update(
         CheckEntity,
@@ -539,9 +542,13 @@ export class SchedulesService {
           kind: 'check_assigned',
           title: `${checkRef(check.refNo)} is due`,
           body: `${template.name} on ${plant.assetId}${check.dueOn ? `, due ${check.dueOn}` : ''}.`,
+          action: check.dueOn
+            ? `Complete the check by ${check.dueOn}.`
+            : 'Complete the check.',
           link: `/checks/${check.id}`,
           entityType: 'check',
           entityId: check.id,
+          siteId: plant.siteId,
         },
       );
     }

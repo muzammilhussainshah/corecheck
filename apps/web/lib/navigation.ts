@@ -1,6 +1,7 @@
 import {
   IconAlertTriangle,
   IconBuildingFactory2,
+  IconBell,
   IconBuildingStore,
   IconBulldozer,
   IconCalendarRepeat,
@@ -13,6 +14,7 @@ import {
   IconGauge,
   IconHome,
   IconListDetails,
+  IconMailForward,
   IconMapPin,
   IconShieldCheck,
   IconTool,
@@ -104,6 +106,13 @@ export const ADMIN_NAV: NavItem[] = [
     group: 'Organisation',
   },
   {
+    label: 'Notifications',
+    href: '/admin/notifications',
+    icon: IconBell,
+    anyOf: ['notifications.configure'],
+    group: 'Organisation',
+  },
+  {
     label: 'Plant types',
     href: '/admin/plant-types',
     icon: IconBulldozer,
@@ -164,6 +173,13 @@ export const ADMIN_NAV: NavItem[] = [
     href: '/admin/audit',
     icon: IconListDetails,
     anyOf: ['audit.view_security'],
+    group: 'Security',
+  },
+  {
+    label: 'Notification history',
+    href: '/admin/notification-history',
+    icon: IconMailForward,
+    anyOf: ['audit.view_operational'],
     group: 'Security',
   },
 ];

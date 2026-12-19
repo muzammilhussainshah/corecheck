@@ -14,6 +14,7 @@ import { ChecksAndDefects1761700000000 } from './1761700000000-checks-and-defect
 import { TemplateImports1761800000000 } from './1761800000000-template-imports.js';
 import { CheckEvidenceClientId1761900000000 } from './1761900000000-check-evidence-client-id.js';
 import { SchedulesFollowPlantStatus1762000000000 } from './1762000000000-schedules-follow-plant-status.js';
+import { NotificationDelivery1762100000000 } from './1762100000000-notification-delivery.js';
 
 /** Every migration, oldest first. Listed explicitly so the ESM build needs no globbing. */
 export const MIGRATIONS = [
@@ -33,4 +34,5 @@ export const MIGRATIONS = [
   TemplateImports1761800000000,
   CheckEvidenceClientId1761900000000,
   SchedulesFollowPlantStatus1762000000000,
+  NotificationDelivery1762100000000,
 ];

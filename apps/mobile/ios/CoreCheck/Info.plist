@@ -74,6 +74,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>CoreCheck uses the camera to photograph check evidence and to scan plant QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

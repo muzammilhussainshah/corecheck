@@ -12,6 +12,7 @@ import { type AuditActor, AuditService } from '../audit/audit.service.js';
 import { Clock } from '../common/clock.js';
 import { PlantEntity, UserEntity } from '../database/entities.js';
 import { TenantDb } from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 
 interface RequirementRow {
   plantId: string;
@@ -59,6 +60,7 @@ export class ComplianceService {
     private readonly tenantDb: TenantDb,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly notices: NoticesService,
   ) {}
 
   private get db(): EntityManager {
@@ -177,6 +179,12 @@ export class ComplianceService {
         after: { status: 'restricted', note },
         metadata: { automatic: true, documents },
       });
+      await this.notices.plantStatusChanged(
+        plant,
+        'restricted',
+        note,
+        actor.type === 'user' ? actor.id : null,
+      );
     }
     return candidates.length;
   }

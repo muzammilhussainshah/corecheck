@@ -242,6 +242,11 @@ export class CustomerAuthService {
   async logout(auth: CustomerAuth, info: ClientInfo): Promise<void> {
     await this.systemDb.transaction(async (manager) => {
       await this.sessions.revoke(manager, auth.sessionId, 'logout');
+      // The device that signed out receives no more push notifications.
+      await manager.query(
+        'delete from corecheck.device_push_tokens where session_id = $1',
+        [auth.sessionId],
+      );
       await this.audit.record(manager, {
         scope: 'tenant',
         orgId: auth.orgId,

@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Branch: `milestone4`. Scope: [ITDR](ITDR.md) Milestone 4 (Weeks 8–10; Web, iOS, Android, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 13, 17, 21 se.
 
-**Abhi:** plan ITDR se milaya. Defects ka kaam M3 mein pehle hi ho chuka; asal baqi kaam mobile offline (Defects, encryption, retry/conflict) aur email + push notifications hai.
+**Abhi:** M4 ka code mukammal: notification engine (in-app, email, push), mobile offline Defects, encryption, failed-sync recovery, conflicts. Baqi: client ke Brevo/Firebase accounts, iOS `pod install` + device par test, staging deploy.
 
 > M3 mein jo pehle de diya gaya (Defects, in-app notifications, dashboard, CSV export) customer ke mutabiq M4/M5 ka kaam hai — M4 acceptance mein yeh dobara test honge.
 
@@ -32,7 +32,7 @@ Branch: `milestone4`. Scope: [ITDR](ITDR.md) Milestone 4 (Weeks 8–10; Web, iOS
 - [x] Audited override, closure, reopening
 - [x] Plant restriction aur Return-to-Service; RTS ke baad schedule restart
 - [ ] Customer ke M3 findings ke baad poora Defect journey web par dobara chalana (browser test `milestone-3.spec.ts` + manual)
-- [ ] M4 ke Defect acceptance criteria ki evidence table design doc mein
+- [x] M4 ke Defect acceptance criteria ki evidence table design doc mein (section 19)
 
 ## Phase 2 — Mobile offline (FRD 21)
 
@@ -45,62 +45,63 @@ Pehle se bana (M3):
 - [x] Access hatne par agli sync par checks device se hat jate hain (MOB-AC-03)
 - [x] Checks list par basic sync status ("x changes to sync", "Last synced")
 
-Baqi:
+Milestone 4 mein:
 
-- [ ] **Offline Defect work:** assigned Defects device par download; list + detail; In Progress, corrective work, repair notes, evidence photos offline; verification check device par bharna; sab outbox se sync
-- [ ] API: `/mobile/defects` (scope ke mutabiq), Defect work par device time + clientId (idempotent), refusal (closed / reassigned / access gaya) ka saaf message
-- [ ] **Failed-sync recovery:** har failed item (photo, jawab, submission) alag dikhe, "Retry" button, inspection kabhi na khoye (ITDR AC: failed evidence upload retry)
-- [ ] **Sync status screen:** pending items, aakhri sync, failed items aur wajah, manual "Sync now"
-- [ ] **Conflict resolution:** ek sawal par server par naya jawab aaya ho to user ko dono dikhana aur choice dena (abhi chupke se newer wins); submitted/returned check ka handling
-- [ ] **Local-data protection:** SQLCipher (op-sqlite `sqlcipher`), key iOS Keychain / Android Keystore mein; purani unencrypted DB ka migration bina outbox khoye; key gum → data saaf + dobara sign-in
-- [ ] Sign-out / access revoke / org suspend par local data aur photos device se saaf (unsynced kaam hone par warning)
-- [ ] Background sync (iOS BGTask, Android WorkManager) + connectivity wapas aane par foran; target ≤ 60 s (NFR-004)
-- [ ] Tests: mobile model (defect outbox, retry, conflict, wipe), API integration (`mobile-defects.int-spec.ts`), encryption check
+- [x] **Offline Defect work:** assigned Defects device par download; list + detail; In Progress, corrective work, repair notes, evidence photos offline; sab outbox se sync. Verification check shuru karna online (server check banata hai), phir device par bharna
+- [x] API: `/mobile/defects` (scope ke mutabiq), start par device time + idempotent, work par device time + base time, photo par clientId (ek hi baar), refusal ka saaf message
+- [x] **Failed-sync recovery:** failed photo alag mark (wajah ke sath), Retry/Remove; submission photo ka intezar karti hai; incomplete submission par jawab qaim; sirf final refusal par us record ka kaam hatta hai
+- [x] **Sync status screen:** pending items type ke hisab se, aakhri sync, attention wale items aur unke actions, "Sync now"
+- [x] **Conflict resolution:** Defect work par dono versions dikha kar choice (Keep mine / Keep theirs); check jawab par "newer answer kept" notice
+- [x] **Local-data protection:** SQLCipher (op-sqlite `sqlcipher`), key Keychain / Keystore mein; purani unencrypted DB `sqlcipher_export` se migrate, unsynced kaam ke sath
+- [x] Sign-out (unsynced warning ke baad), doosra user sign-in, account deactivate / org close par local data saaf
+- [x] Automatic sync: sign-in, connection wapas, app foreground, har 2 minute (app khuli ho), push aane par — OS background task (app band) nahi; design doc section 20
+- [x] Tests: mobile `sync.test.ts` (9), `defects.test.ts` (6); API `mobile-defects.int-spec.ts` (4)
 - [ ] iOS (TestFlight) + Android (APK) build par poora offline journey: airplane mode → check + Defect work → online → sync
 
 ## Phase 3 — Notification engine (FRD 17)
 
 - [x] In-app notifications + header bell (M3): check due/assigned, overdue, returned, awaiting review, Defect raised/assigned/closed, verification awaiting approval
-- [ ] Naye triggers: plant status change, document approaching expiry, document expired (NTF-002)
-- [ ] Database: org notification rules — har trigger ke channels, mandatory recipients, mandatory flag, escalation (NTF-003) — RLS
-- [ ] Database: user preferences (trigger × channel), sirf non-mandatory par (NTF-004) — RLS
-- [ ] Database: `notification_deliveries` (channel, status queued/sent/failed, attempts, provider id, error) — RLS
-- [ ] `notify()` event ki transaction mein delivery rows likhe (rollback = kuch nahi jata); worker retry with backoff, `SKIP LOCKED`, do dafa nahi
-- [ ] Escalation: e.g. overdue X ghante baad agle level ko
-- [ ] Content: plant/record, event, urgency, zaroori action; unauthorised data nahi (NTF-005)
-- [ ] Bhejne se pehle recipient ki current permission/scope dobara check (NTF-006)
-- [ ] Web: Admin › Notification settings (triggers, recipients, channels, mandatory, escalation)
-- [ ] Web: Profile › Notifications (optional preferences; mandatory locked)
-- [ ] Web: Delivery history Manager/Admin ke liye, scope ke andar (NTF-007)
-- [ ] Mobile: in-app notifications list (offline mein jama, connection par update)
-- [ ] Tests: recipients scope mein, mandatory band nahi hoti, preferences, retry, tenant isolation
+- [x] Naye triggers: plant status change, document expiring / expired, seat limit, organisation expiry (NTF-002, IAD-005/006)
+- [x] Database: `notification_rules` — channels, mandatory, recipient roles, escalation (NTF-003) — RLS
+- [x] Database: `notification_preferences`, sirf non-mandatory par (NTF-004) — RLS
+- [x] Database: `notification_deliveries` (channel, status, attempts, provider id, wajah) — RLS
+- [x] `notify()` event ki transaction mein; worker retry with backoff (1/5/15/60 min, 5 attempts), `SKIP LOCKED`
+- [x] Escalation: rule ke ghante guzarne par record ab bhi waiting ho to escalation roles ko ek dafa
+- [x] Content: plant/record, event, urgency, zaroori action (NTF-005)
+- [x] Bhejne se pehle recipient ki current permission/scope dobara check (NTF-006)
+- [x] Web: Manage › Notifications (channels, mandatory, also tell, escalation)
+- [x] Web: My profile › Notifications (mandatory locked); bell mein urgency, escalated, action + preferences link
+- [x] Web: Manage › Notification history Manager/Admin ke liye, scope ke andar (NTF-007)
+- [x] Mobile: Alerts tab (offline mein aakhri list)
+- [x] Tests: `notifications.int-spec.ts` (13)
 
 ## Phase 4 — Email (Brevo)
 
-- [ ] Brevo transactional client, API key secret, sender/reply-to config; dev/test mein fake driver
-- [ ] HTML + plain-text templates (CoreCheck branding) har trigger ke liye, web app ka sahi link
-- [ ] Seat-limit aur org expiry emails Managers/Admins ko (IAD-005/006, M1 se pending)
-- [ ] Bounce/complaint webhook → address suppress
-- [ ] Tests: fake outbox, recipients, link
+- [x] Brevo transactional client, API key secret, sender/reply-to config; dev/test mein log driver
+- [x] HTML + plain-text email har trigger ke liye, record aur preferences ka link
+- [x] Seat-limit aur org expiry Managers/Admins ko (IAD-005/006)
+- [ ] Bounce/complaint webhook → address suppress (Brevo account milne ke baad)
+- [x] Tests: log driver se recipients, content, retry
 
 ## Phase 5 — Native push (FCM + APNs)
 
-- [ ] Mobile: `@react-native-firebase/messaging`, permission (iOS, Android 13+), token register/refresh → `POST /mobile/devices`
-- [ ] Sign-out / access khatam → token delete
-- [ ] API: FCM HTTP v1; invalid token par delete
-- [ ] Payload mein sirf title + record id; tap → sahi check / Defect screen (app band ho tab bhi)
-- [ ] Push aane par background sync
-- [ ] Tests: token lifecycle, revoke, payload, deep-link model
+- [x] Mobile: `@react-native-firebase/messaging`, permission (iOS, Android 13+), token register/refresh → `POST /mobile/devices`
+- [x] Sign-out → token server se delete; device par naya token
+- [x] API: FCM HTTP v1; invalid token par delete
+- [x] Payload: title, body, record link; tap → check / Defect screen (app band ho tab bhi)
+- [x] Push aane par sync (app khuli ho)
+- [x] Android: `google-services.json` na ho to bhi build; "corecheck" notification channel. iOS: entitlement, background mode, `FirebaseApp.configure()` sirf plist hone par
+- [x] Tests: token lifecycle (`notifications.int-spec.ts`)
 
 ## Phase 6 — Testing aur delivery
 
-- [ ] Tenant isolation tests mein naye tables (rules, preferences, deliveries, device tokens, mobile defect work)
+- [x] Tenant isolation: naye tables par RLS aur cross-org refusal (`notifications.int-spec.ts`, `mobile-defects.int-spec.ts`)
 - [ ] Browser test: overdue → email fake outbox → link se check; mandatory rule; delivery history
 - [ ] Mobile: iOS + Android release candidate (version 1.4.0), offline + push journey
 - [ ] Demo data: notification rules, preferences
-- [ ] Design doc: Milestone 4 design + acceptance evidence; section 6/9 ke "M4" items band
+- [x] Design doc: Milestone 4 design + acceptance evidence (sections 18–20); section 6/9/17 ke "M4" items band
 - [ ] Lint, typecheck, saare tests pass
-- [ ] Staging par deploy + `db:migrate` (M2/M3 se bhi pending) + Brevo/Firebase secrets (`docs/environments.md`)
+- [ ] Staging par deploy + `db:migrate` (M2/M3 se bhi pending) + Brevo/Firebase secrets (`docs/environments.md` mein likha hai)
 
 ---
 
@@ -111,11 +112,11 @@ Baqi:
 - [x] Separation on ho to user apni verification approve nahi kar sakta (M3)
 - [x] Defect close karne se plant khud return to service nahi hota (M3)
 - [x] Override ya closure ke baad original failure nazar aata hai (M3)
-- [ ] Inspections offline mukammal hokar baad mein sync hoti hain — checks ✅ (M3), Defect work baqi
+- [x] Inspections offline mukammal hokar baad mein sync hoti hain (checks + Defect work)
 - [x] Baad ki offline submission pehli accepted submission ko overwrite nahi karti (M3: `mobile-checks.int-spec.ts`)
-- [ ] Device reconnect par revoked access enforce — checks ✅ (M3), Defects + local data wipe baqi
-- [ ] Failed evidence upload inspection khoye baghair retry ho sakta hai
-- [ ] Zaroori email, in-app aur push notifications deliver hoti hain
+- [x] Device reconnect par revoked access enforce (checks, Defects, local data wipe)
+- [x] Failed evidence upload inspection khoye baghair retry ho sakta hai (mobile `sync.test.ts`)
+- [x] Zaroori email, in-app aur push notifications deliver hoti hain (`notifications.int-spec.ts`; live sending client ke Brevo/Firebase par)
 
 ---
 
@@ -123,3 +124,5 @@ Baqi:
 
 - Plan bana (pehle technical design se).
 - ITDR (`docs/ITDR.md`) aur FRD (`docs/CoreCheck-FRD-v1.0.docx`) repo mein save kiye; plan ITDR M4 se milaya. Reports, production hardening aur store release M5 mein gaye.
+- M4 code: notification engine + Brevo/FCM, web settings/preferences/history, mobile offline Defects, SQLCipher, failed-sync recovery, conflicts, Alerts tab, push. API 285 tests, mobile 21 tests.
+- Cross-check (ITDR + FRD 13/17/21): fixes — in-app list current access par (NTF-006/MOB-008); read-only/suspended org ya PIN change par mobile queue drop nahi hoti; submitted check mobile par read-only dekhna (MOB-007); Defect screen par failure aur repair photos + mandatory hints (MOB-002, DFW-003). API 285, mobile 22 tests.

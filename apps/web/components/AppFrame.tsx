@@ -210,6 +210,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             formatTime={(iso) => formatDateTime(iso, me.organisation.timeZone)}
             onMarkAllRead={() => void markRead({ ids: 'all' })}
             linkComponent={Link}
+            preferencesHref="/profile#notifications"
             onOpen={(item) => {
               if (!item.readAt) void markRead({ ids: [item.id] });
             }}

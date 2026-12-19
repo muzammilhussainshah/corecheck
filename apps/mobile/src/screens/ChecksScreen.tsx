@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -10,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHECK_STATUS_LABELS } from '@corecheck/shared';
 import type { CheckView, Rejection } from '../model';
+import { SyncCard, type SyncStatus } from './SyncCard';
 import {
   Badge,
   type BadgeTone,
@@ -24,15 +24,12 @@ import {
   Wordmark,
 } from '../ui';
 
-export interface SyncStatus {
-  online: boolean;
-  syncing: boolean;
-  lastSyncedAt: Date | null;
-  message: string | null;
-}
+export type { SyncStatus } from './SyncCard';
 
 const statusOf = (view: CheckView): { text: string; tone: BadgeTone } => {
   if (view.rejection) return { text: 'Needs attention', tone: 'danger' };
+  if (view.failedFiles.length)
+    return { text: 'Photo not sent', tone: 'danger' };
   if (view.submitQueued) return { text: 'Waiting to sync', tone: 'warning' };
   const status = view.check.displayStatus;
   return {
@@ -85,22 +82,29 @@ export function ChecksScreen({
   rejections,
   status,
   pending,
+  attention,
   userName,
   onOpen,
   onScan,
   onSync,
+  onOpenSync,
   onDismiss,
+  onView,
   onSignOut,
 }: {
   views: CheckView[];
   rejections: Rejection[];
   status: SyncStatus;
   pending: number;
+  attention: number;
   userName: string;
   onOpen: (id: string) => void;
   onScan: () => void;
   onSync: () => void;
+  onOpenSync: () => void;
   onDismiss: (checkId: string) => void;
+  /** Opens the check as it stands on CoreCheck, read-only (MOB-007). */
+  onView: (checkId: string) => void;
   onSignOut: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -126,51 +130,13 @@ export function ChecksScreen({
         <Text style={styles.title}>{userName.split(' ')[0]}</Text>
       </View>
 
-      <View style={local.syncCard}>
-        <View
-          style={[
-            local.syncIcon,
-            {
-              backgroundColor: status.online
-                ? colors.successSoft
-                : colors.warningSoft,
-            },
-          ]}
-        >
-          <Icon
-            name={status.online ? 'cloud' : 'wifiOff'}
-            color={status.online ? colors.success : colors.warning}
-          />
-        </View>
-        <View style={styles.flex1}>
-          <Text style={styles.strong}>
-            {status.online ? 'Online' : 'Offline'}
-            {pending > 0
-              ? ` · ${pending} change${pending === 1 ? '' : 's'} to sync`
-              : ' · All synced'}
-          </Text>
-          <Text style={styles.small}>
-            {status.online
-              ? status.lastSyncedAt
-                ? `Last synced ${status.lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                : 'Not synced yet'
-              : 'Work is saved on this device and syncs automatically.'}
-          </Text>
-        </View>
-        {status.syncing ? (
-          <View style={local.syncSpinner}>
-            <ActivityIndicator color={colors.brand} />
-          </View>
-        ) : (
-          <IconButton
-            icon="refresh"
-            label="Sync now"
-            color={colors.brand}
-            onPress={onSync}
-            disabled={!status.online}
-          />
-        )}
-      </View>
+      <SyncCard
+        status={status}
+        pending={pending}
+        attention={attention}
+        onSync={onSync}
+        onOpen={onOpenSync}
+      />
 
       {status.message && <Banner tone="warning">{status.message}</Banner>}
       {orphaned.map((rejection) => (
@@ -179,13 +145,20 @@ export function ChecksScreen({
           tone="danger"
           title={rejection.ref}
           action={
-            <Button
-              title="Dismiss"
-              variant="secondary"
-              compact
-              onPress={() => onDismiss(rejection.checkId)}
-              style={local.dismiss}
-            />
+            <View style={[styles.row, local.dismiss]}>
+              <Button
+                title="View check"
+                variant="secondary"
+                compact
+                onPress={() => onView(rejection.checkId)}
+              />
+              <Button
+                title="Dismiss"
+                variant="ghost"
+                compact
+                onPress={() => onDismiss(rejection.checkId)}
+              />
+            </View>
           }
         >
           {rejection.message}
@@ -234,10 +207,7 @@ export function ChecksScreen({
       <FlatList
         data={ordered(views)}
         keyExtractor={(view) => view.check.id}
-        contentContainerStyle={[
-          local.list,
-          { paddingBottom: insets.bottom + 32 },
-        ]}
+        contentContainerStyle={local.list}
         refreshControl={
           <RefreshControl
             refreshing={status.syncing}
@@ -344,25 +314,7 @@ const local = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { color: colors.brand, fontWeight: '700', fontSize: 14 },
-  list: { padding: 16, gap: 12 },
-  syncCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 12,
-  },
-  syncIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  syncSpinner: { width: 40, alignItems: 'center' },
+  list: { padding: 16, gap: 12, paddingBottom: 32 },
   dismiss: { alignSelf: 'flex-start', marginTop: 8 },
   scan: {
     flexDirection: 'row',

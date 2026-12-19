@@ -74,6 +74,8 @@ const photo: LocalFile = {
   mime: 'image/jpeg',
   capturedAt: '2026-12-01T09:00:00.000Z',
   uploaded: false,
+  failed: null,
+  attempts: 0,
 };
 
 describe('mobile inspection rules', () => {

@@ -452,5 +452,108 @@ export const NOTIFICATION_KINDS = [
   'defect_closed',
   'verification_awaiting_approval',
   'verification_no_approver',
+  'plant_status_changed',
+  'document_expiring',
+  'document_expired',
+  'seat_limit_reached',
+  'organisation_expiring',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** How each trigger reads in settings, preferences and delivery history. */
+export const NOTIFICATION_KIND_LABELS: Record<NotificationKind, string> = {
+  check_assigned: 'Check assigned or due',
+  check_overdue: 'Check overdue',
+  check_returned: 'Check returned for correction',
+  check_awaiting_review: 'Check awaiting review',
+  defect_raised: 'Defect raised',
+  defect_assigned: 'Defect assigned',
+  defect_closed: 'Defect closed',
+  verification_awaiting_approval: 'Verification awaiting approval',
+  verification_no_approver: 'No separate verification approver',
+  plant_status_changed: 'Plant status changed',
+  document_expiring: 'Document approaching expiry',
+  document_expired: 'Document expired',
+  seat_limit_reached: 'All licensed seats in use',
+  organisation_expiring: 'CoreCheck account expiring',
+};
+
+/** Who receives each trigger before an Admin adds anyone (NTF-002). */
+export const NOTIFICATION_KIND_AUDIENCE: Record<NotificationKind, string> = {
+  check_assigned: 'The assigned user, team or discipline',
+  check_overdue:
+    'The assigned user, team or discipline, and those who manage overdue work at the site',
+  check_returned: 'Everyone who answered the check',
+  check_awaiting_review: 'Reviewers at the site who took no part in the check',
+  defect_raised: 'Those who assign Defects at the site',
+  defect_assigned: 'The user the Defect is assigned to',
+  defect_closed:
+    'Who raised and worked the Defect; those who return plant to service if it is still Offline',
+  verification_awaiting_approval:
+    'Approvers at the site who took no part in the verification',
+  verification_no_approver: 'Managers and Admins at the site',
+  plant_status_changed: 'Those who return plant to service at the site',
+  document_expiring: 'Those who manage documents at the site',
+  document_expired: 'Those who manage documents at the site',
+  seat_limit_reached: 'Those who manage users',
+  organisation_expiring: 'Those who manage users',
+};
+
+export const NOTIFICATION_CHANNELS = ['in_app', 'email', 'push'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export const NOTIFICATION_CHANNEL_LABELS: Record<NotificationChannel, string> =
+  {
+    in_app: 'In-app',
+    email: 'Email',
+    push: 'Push',
+  };
+
+/** How urgent a notification is (NTF-005); shown with text, not colour alone. */
+export const NOTIFICATION_URGENCIES = ['normal', 'high', 'critical'] as const;
+export type NotificationUrgency = (typeof NOTIFICATION_URGENCIES)[number];
+
+export const NOTIFICATION_URGENCY_LABELS: Record<NotificationUrgency, string> =
+  {
+    normal: 'Normal',
+    high: 'High',
+    critical: 'Critical',
+  };
+
+/**
+ * Triggers whose record can still be waiting after a while, so an Admin can
+ * escalate them (NTF-003): the check is still overdue or unreviewed, the
+ * Defect still unassigned or not started, the approval still missing.
+ */
+export const ESCALATABLE_NOTIFICATION_KINDS: readonly NotificationKind[] = [
+  'check_overdue',
+  'check_awaiting_review',
+  'defect_raised',
+  'defect_assigned',
+  'verification_awaiting_approval',
+  'verification_no_approver',
+];
+
+export const NOTIFICATION_DELIVERY_STATUSES = [
+  'queued',
+  'sent',
+  'failed',
+  'skipped',
+  'cancelled',
+] as const;
+export type NotificationDeliveryStatus =
+  (typeof NOTIFICATION_DELIVERY_STATUSES)[number];
+
+export const NOTIFICATION_DELIVERY_STATUS_LABELS: Record<
+  NotificationDeliveryStatus,
+  string
+> = {
+  queued: 'Queued',
+  sent: 'Sent',
+  failed: 'Failed',
+  skipped: 'Not sent',
+  cancelled: 'Cancelled',
+};
+
+export const DEVICE_PLATFORMS = ['ios', 'android'] as const;
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];

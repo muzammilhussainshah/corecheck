@@ -17,7 +17,11 @@ import type {
   ClientType,
   DefectSeverity,
   DefectStatus,
+  DevicePlatform,
+  NotificationChannel,
+  NotificationDeliveryStatus,
   NotificationKind,
+  NotificationUrgency,
   ScheduleBasis,
   ScheduleFrequency,
   ScheduleState,
@@ -1015,6 +1019,11 @@ export interface NotificationItem {
   kind: NotificationKind;
   title: string;
   body: string;
+  /** What the recipient needs to do (NTF-005). */
+  action: string | null;
+  urgency: NotificationUrgency;
+  /** Sent again to a wider audience because the record was still waiting. */
+  escalated: boolean;
   link: string | null;
   createdAt: string;
   readAt: string | null;
@@ -1023,6 +1032,71 @@ export interface NotificationItem {
 export interface NotificationList {
   items: NotificationItem[];
   unread: number;
+}
+
+/** An organisation's configuration of one trigger (NTF-003). */
+export interface NotificationRule {
+  kind: NotificationKind;
+  label: string;
+  /** Who receives it before any role is added. */
+  audience: string;
+  channels: NotificationChannel[];
+  /** Users cannot turn a mandatory notification off (NTF-004). */
+  mandatory: boolean;
+  /** Roles told as well, within the record's site. */
+  recipientRoleIds: string[];
+  escalatable: boolean;
+  /** Hours the record may wait before the escalation roles are told. */
+  escalateAfterHours: number | null;
+  escalateRoleIds: string[];
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface NotificationSettings {
+  rules: NotificationRule[];
+  roles: Array<{ id: string; name: string }>;
+  /** Which channels the server can deliver now (email and push need providers). */
+  delivery: Record<NotificationChannel, boolean>;
+}
+
+/** One trigger as a user sees it in their preferences (NTF-004). */
+export interface NotificationPreference {
+  kind: NotificationKind;
+  label: string;
+  mandatory: boolean;
+  /** Channels the organisation uses for it, and whether this user wants each. */
+  channels: Array<{ channel: NotificationChannel; enabled: boolean }>;
+}
+
+export interface NotificationPreferences {
+  email: string | null;
+  items: NotificationPreference[];
+}
+
+/** One attempt to reach one person on one channel (NTF-007). */
+export interface NotificationDelivery {
+  id: string;
+  notificationId: string;
+  kind: NotificationKind;
+  title: string;
+  urgency: NotificationUrgency;
+  escalated: boolean;
+  recipient: { id: string; name: string };
+  channel: NotificationChannel;
+  status: NotificationDeliveryStatus;
+  /** Why it failed or was not sent. */
+  detail: string | null;
+  attempts: number;
+  createdAt: string;
+  sentAt: string | null;
+  readAt: string | null;
+}
+
+export interface RegisteredDevice {
+  id: string;
+  platform: DevicePlatform;
+  registeredAt: string;
 }
 
 /** Work counts for the dashboard, within the user's scope. */
@@ -1149,4 +1223,21 @@ export interface MobileSyncResponse {
   checks: CheckDetail[];
   meters: Array<{ id: string; name: string; unit: string }>;
   serverTime: string;
+}
+
+/** Defects the mobile app keeps for offline work (FRD 21). */
+export interface MobileDefectsResponse {
+  defects: DefectDetail[];
+  serverTime: string;
+}
+
+/**
+ * Corrective work someone else recorded after the device last saw it. The
+ * device shows both and lets the user keep theirs or take this one.
+ */
+export interface DefectWorkConflict {
+  correctiveAction: string | null;
+  repairNotes: string | null;
+  recordedBy: string | null;
+  recordedAt: string | null;
 }

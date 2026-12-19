@@ -42,6 +42,7 @@ import {
   UserEntity,
 } from '../database/entities.js';
 import { TenantDb } from '../database/db-context.js';
+import { NoticesService } from '../notifications/notices.service.js';
 import { TemplatesService } from '../templates/templates.service.js';
 import { ComplianceService } from './compliance.service.js';
 import { DefectRaiser } from './defect-raiser.service.js';
@@ -85,6 +86,7 @@ export class ReceptionService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly statusEvents: PlantStatusEvents,
+    private readonly notices: NoticesService,
   ) {}
 
   private get db(): EntityManager {
@@ -705,6 +707,13 @@ export class ReceptionService {
       });
     if (change.status === 'approved' && !plant.archivedAt)
       await this.statusEvents.inService(actor, plant.id);
+    if (change.status === 'approved' || change.status === 'restricted')
+      await this.notices.plantStatusChanged(
+        plant,
+        change.status,
+        change.note,
+        actor.type === 'user' ? actor.id : null,
+      );
   }
 
   private async versionsOf(checks: ReceptionCheckEntity[]) {

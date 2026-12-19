@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -18,9 +19,12 @@ import {
   type DefectSummary,
   listDefectsQuerySchema,
   MAX_DOCUMENT_BYTES,
+  mobileDefectsQuerySchema,
+  type MobileDefectsResponse,
   type Paginated,
   reasonSchema,
   recordDefectWorkSchema,
+  startDefectSchema,
   startVerificationSchema,
 } from '@corecheck/shared';
 import type { CustomerAuth } from '../auth/auth-context.js';
@@ -89,8 +93,9 @@ export class DefectsController {
   start(
     @CurrentAuth() auth: CustomerAuth,
     @IdParam('Defect') id: string,
+    @ValidBody(startDefectSchema) body: z.output<typeof startDefectSchema>,
   ): Promise<DefectDetail> {
-    return this.defects.start(auth, id);
+    return this.defects.start(auth, id, body.startedAt);
   }
 
   @Post(':id/work')
@@ -113,8 +118,14 @@ export class DefectsController {
     @CurrentAuth() auth: CustomerAuth,
     @IdParam('Defect') id: string,
     @UploadedFile() upload: Upload,
+    @Body() body: { clientId?: unknown } | undefined,
   ): Promise<DefectDetail> {
-    return this.defects.addEvidence(auth, id, upload);
+    // The mobile app's id for the photo, so a resend is stored once.
+    const clientId =
+      typeof body?.clientId === 'string' && /^[\w-]{8,64}$/.test(body.clientId)
+        ? body.clientId
+        : undefined;
+    return this.defects.addEvidence(auth, id, upload, clientId);
   }
 
   @Post(':id/evidence/:evidenceId/remove')
@@ -176,5 +187,20 @@ export class DefectsController {
     @ValidBody(reasonSchema) body: z.output<typeof reasonSchema>,
   ): Promise<DefectDetail> {
     return this.defects.reopen(auth, id, body.reason);
+  }
+}
+
+/** Defects for the mobile app to keep for offline work (FRD 21). */
+@Controller('mobile/defects')
+export class MobileDefectsController {
+  constructor(private readonly defects: DefectsService) {}
+
+  @Get()
+  @RequirePermissions('defects.view')
+  list(
+    @CurrentAuth() auth: CustomerAuth,
+    @ValidQuery(mobileDefectsQuerySchema) query: z.output<typeof mobileDefectsQuerySchema>,
+  ): Promise<MobileDefectsResponse> {
+    return this.defects.forDevice(auth, query.ids);
   }
 }

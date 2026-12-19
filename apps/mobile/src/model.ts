@@ -34,6 +34,9 @@ export interface LocalFile {
   mime: string;
   capturedAt: string;
   uploaded: boolean;
+  /** Why the server would not take it; the user retries or removes it. */
+  failed: string | null;
+  attempts: number;
 }
 
 /** Something the server refused, kept to show the user (MOB-007). */
@@ -65,6 +68,8 @@ export interface CheckView {
   /** Files the server already holds. */
   serverFiles: CheckEvidence[];
   submitQueued: boolean;
+  /** Photos the server would not take: the submission waits for them. */
+  failedFiles: LocalFile[];
   pendingChanges: number;
   rejection: Rejection | null;
 }
@@ -97,6 +102,7 @@ export const buildView = (
     answers,
     localFiles,
     serverFiles: check.evidence,
+    failedFiles: localFiles.filter((file) => file.failed !== null),
     submitQueued: queued.some((mutation) => mutation.type === 'submit'),
     pendingChanges: queued.length + localFiles.length,
     rejection: rejections.find((item) => item.checkId === check.id) ?? null,
@@ -175,6 +181,13 @@ export const batches = (outbox: Mutation[]): Batch[] => {
   return result;
 };
 
+/**
+ * Whether a queued submission must wait: a photo for the check has not
+ * reached the server, so submitting now would leave it out.
+ */
+export const submitWaits = (checkId: string, files: LocalFile[]): boolean =>
+  files.some((file) => file.checkId === checkId && !file.uploaded);
+
 /** The latest queued answer per question; an earlier one for it is superseded. */
 export const latestAnswers = (
   mutations: Extract<Mutation, { type: 'answer' }>[],
@@ -183,6 +196,29 @@ export const latestAnswers = (
   for (const mutation of mutations)
     byQuestion.set(mutation.questionId, mutation);
   return [...byQuestion.values()];
+};
+
+/**
+ * Answers sent from the device that the server did not keep because someone
+ * answered the same question later (the newer answer stands, MOB-007): the
+ * user is told whose answer is on record instead.
+ */
+export const supersededAnswers = (
+  sent: Extract<Mutation, { type: 'answer' }>[],
+  saved: CheckDetail,
+): string[] => {
+  const notes: string[] = [];
+  for (const mine of sent) {
+    const kept = saved.answers.find((answer) => answer.questionId === mine.questionId);
+    const same =
+      JSON.stringify(kept?.value ?? null) === JSON.stringify(mine.value ?? null) &&
+      (kept?.comment ?? null) === (mine.comment || null);
+    if (same || !kept) continue;
+    const question =
+      saved.questions.find((item) => item.id === mine.questionId)?.text ?? mine.questionId;
+    notes.push(`“${question}”: ${kept.answeredBy} answered “${showValue(kept.value)}” later`);
+  }
+  return notes;
 };
 
 /** Ids held on the device that the server no longer sends: access ended (MOB-AC-03). */

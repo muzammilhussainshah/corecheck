@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import { IconBell, IconBellCheck, IconChevronDown } from '@tabler/icons-react';
 import { type ComponentType, type ElementType, useState } from 'react';
+import { Pill } from './StatusBadge';
 import { COLORS } from './theme';
 
 export interface QuickAction {
@@ -66,18 +67,25 @@ export const QuickActions = ({
   );
 };
 
-/**
- * The bell beside the account menu. Alerts (overdue checks, Defects, expiring
- * documents) arrive with the notifications release; until then it says so.
- */
+/** One notification in the header bell. */
 export interface BellItem {
   id: string;
   title: string;
   body: string;
+  /** What the recipient needs to do (NTF-005). */
+  action?: string | null;
+  urgency?: 'normal' | 'high' | 'critical';
+  /** Sent again because the record was still waiting. */
+  escalated?: boolean;
   link: string | null;
   createdAt: string;
   readAt: string | null;
 }
+
+const URGENCY_PILLS = {
+  critical: { tone: 'danger', label: 'Critical' },
+  high: { tone: 'warning', label: 'High' },
+} as const;
 
 /**
  * The header bell: unread count and the latest notifications (NTF-002, in
@@ -92,6 +100,7 @@ export const NotificationBell = ({
   onMarkAllRead,
   formatTime = (iso: string) => iso,
   linkComponent: Link = 'a',
+  preferencesHref,
 }: {
   items?: BellItem[];
   unread?: number;
@@ -101,6 +110,8 @@ export const NotificationBell = ({
   formatTime?: (iso: string) => string;
   /** The app's link (next/link), so opening a record is a client navigation. */
   linkComponent?: ElementType;
+  /** Where the user chooses which notifications they get (NTF-004). */
+  preferencesHref?: string;
 }) => {
   const [opened, setOpened] = useState(false);
   return (
@@ -161,14 +172,37 @@ export const NotificationBell = ({
             <ScrollArea.Autosize mah={420}>
               <Stack gap={0}>
                 {items.map((item) => {
+                  const urgency =
+                    item.urgency && item.urgency !== 'normal'
+                      ? URGENCY_PILLS[item.urgency]
+                      : null;
                   const content = (
                     <>
+                      {(urgency || item.escalated) && (
+                        <Group gap={4} mb={4}>
+                          {urgency && (
+                            <Pill tone={urgency.tone} size="xs">
+                              {urgency.label}
+                            </Pill>
+                          )}
+                          {item.escalated && (
+                            <Pill tone="danger" size="xs">
+                              Escalated
+                            </Pill>
+                          )}
+                        </Group>
+                      )}
                       <Text size="sm" fw={item.readAt ? 500 : 700} c={COLORS.title}>
                         {item.title}
                       </Text>
                       <Text size="xs" c={COLORS.muted} lineClamp={2}>
                         {item.body}
                       </Text>
+                      {item.action && (
+                        <Text size="xs" c={COLORS.secondaryText} fw={600} lineClamp={2} mt={2}>
+                          {item.action}
+                        </Text>
+                      )}
                       <Text size="xs" c={COLORS.muted} mt={2}>
                         {formatTime(item.createdAt)}
                       </Text>
@@ -204,6 +238,20 @@ export const NotificationBell = ({
               </Stack>
             </ScrollArea.Autosize>
           </>
+        )}
+        {preferencesHref && (
+          <UnstyledButton
+            component={Link as 'a'}
+            href={preferencesHref}
+            onClick={() => setOpened(false)}
+            px="md"
+            py="sm"
+            style={{ display: 'block', borderTop: `1px solid ${COLORS.border}` }}
+          >
+            <Text size="sm" fw={600} c="brand.6" ta="center">
+              Notification preferences
+            </Text>
+          </UnstyledButton>
         )}
       </Popover.Dropdown>
     </Popover>

@@ -50,6 +50,12 @@ export const ERROR_CODES = {
 
   // Offline sync
   ALREADY_SUBMITTED: 'ALREADY_SUBMITTED',
+  /** Someone else recorded newer work; the device shows both (conflict resolution). */
+  WORK_CONFLICT: 'WORK_CONFLICT',
+
+  // Notifications
+  /** An Admin made this notification mandatory (NTF-004). */
+  NOTIFICATION_MANDATORY: 'NOTIFICATION_MANDATORY',
 
   // Plant
   /** Mandatory documents missing or expired; an authorised override can pass it. */

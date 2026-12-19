@@ -15,6 +15,14 @@ import {
   type DuplicateRoleInput,
   ERROR_CODES,
   type ListAuditQuery,
+  type ListNotificationDeliveriesQuery,
+  type NotificationDelivery,
+  type NotificationKind,
+  type NotificationPreferenceInput,
+  type NotificationPreferences,
+  type NotificationRule,
+  type NotificationRuleInput,
+  type NotificationSettings,
   type ListUsersQuery,
   type LoginResponse,
   type MeResponse,
@@ -161,6 +169,7 @@ export const api = createApi({
     'Check',
     'Defect',
     'Notification',
+    'NotificationSettings',
     'Work',
     'TemplateImport',
   ],
@@ -938,6 +947,42 @@ export const api = createApi({
       query: (body) => ({ url: '/notifications/read', method: 'POST', body }),
       invalidatesTags: ['Notification'],
     }),
+    notificationPreferences: build.query<NotificationPreferences, void>({
+      query: () => ({ url: '/notifications/preferences' }),
+      providesTags: ['NotificationSettings'],
+    }),
+    setNotificationPreference: build.mutation<
+      NotificationPreferences,
+      NotificationPreferenceInput
+    >({
+      query: (body) => ({ url: '/notifications/preferences', method: 'PUT', body }),
+      invalidatesTags: ['NotificationSettings'],
+    }),
+    notificationSettings: build.query<NotificationSettings, void>({
+      query: () => ({ url: '/notifications/settings' }),
+      providesTags: ['NotificationSettings'],
+    }),
+    updateNotificationRule: build.mutation<
+      NotificationRule,
+      { kind: NotificationKind } & NotificationRuleInput
+    >({
+      query: ({ kind, ...body }) => ({
+        url: `/notifications/settings/${kind}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['NotificationSettings'],
+    }),
+    notificationDeliveries: build.query<
+      Paginated<NotificationDelivery>,
+      ListNotificationDeliveriesQuery
+    >({
+      query: (params) => ({
+        url: '/notifications/deliveries',
+        params: cleanParams({ ...params }),
+      }),
+      providesTags: ['Notification'],
+    }),
 
     // ---------------------------------------------------------- reception
     // Reception changes the plant's status, so plant data is refreshed too.
@@ -1137,6 +1182,11 @@ export const {
   useRemoveDefectEvidenceMutation,
   useNotificationsQuery,
   useMarkNotificationsReadMutation,
+  useNotificationPreferencesQuery,
+  useSetNotificationPreferenceMutation,
+  useNotificationSettingsQuery,
+  useUpdateNotificationRuleMutation,
+  useNotificationDeliveriesQuery,
   usePlantReceptionQuery,
   useAssignReceptionMutation,
   useSaveReceptionAnswersMutation,

@@ -32,7 +32,16 @@ Check Path `/health` for the API.
   API; plant documents go to the private `corecheck-files` bucket, created on
   first upload). Optional: `SCHEDULE_SWEEP_MINUTES` (default 15) — how
   often scheduled checks are generated, made Due and flagged Overdue. See
-  `apps/api/.env.example` for the rest. The API refuses to
+  `apps/api/.env.example` for the rest.
+- Notifications (Milestone 4): `EMAIL_DRIVER=brevo`, `BREVO_API_KEY`,
+  `EMAIL_FROM_ADDRESS` (a sender verified in Brevo, with SPF/DKIM on its
+  domain), optional `EMAIL_FROM_NAME` (default CoreCheck) and
+  `EMAIL_REPLY_TO`; `PUSH_DRIVER=fcm` and `FCM_SERVICE_ACCOUNT` (the Firebase
+  service-account JSON, raw or base64). Optional `NOTIFICATION_DELIVERY_SECONDS`
+  (default 30, 0 turns the sender off) — how often queued email and push
+  messages are sent, retried and escalated. Until the providers are set the
+  drivers stay `log`: in-app notifications work, email and push are recorded
+  in the delivery history as not sent, and the API logs a warning. The API refuses to
   start in production without Supabase storage: a Render disk is wiped on
   every deploy.
 
@@ -44,6 +53,25 @@ Check Path `/health` for the API.
 - Environment: `BACKEND_URL` = that environment's API URL, e.g.
   `https://corecheck-api-staging.onrender.com`. The browser calls `/api/*` on
   the web origin and Next forwards it there, so the API needs no CORS setup.
+
+## Mobile push setup (Milestone 4)
+
+Push needs the client's Firebase project (Firebase Cloud Messaging, which
+also reaches iOS through APNs):
+
+1. In Firebase add the Android app `com.corecheck.app` and the iOS app
+   `com.corecheck.app`. Put `google-services.json` in `apps/mobile/android/app/`
+   and `GoogleService-Info.plist` in `apps/mobile/ios/CoreCheck/` (added to the
+   CoreCheck target in Xcode). Neither file is committed.
+2. Upload the Apple APNs authentication key (.p8) in Firebase > Project
+   settings > Cloud Messaging.
+3. Create a service account key (Firebase > Project settings > Service
+   accounts) and set it as the API's `FCM_SERVICE_ACCOUNT` with `PUSH_DRIVER=fcm`.
+4. iOS: `cd apps/mobile/ios && pod install` (pods are linked as static
+   frameworks for React Native Firebase); the app has the Push Notifications
+   entitlement and the remote-notification background mode.
+
+A build without the two Firebase files still builds and runs, with push off.
 
 ## Running a command against staging from a laptop
 

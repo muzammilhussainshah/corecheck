@@ -52,6 +52,8 @@ export interface CheckActions {
   ) => void;
   addFile: (questionId: string, asset: Asset) => void;
   removeFile: (id: string) => void;
+  /** Sends a photo the server did not accept again. */
+  retryFile: (id: string) => void;
   submit: () => void;
   dismissRejection: () => void;
   back: () => void;
@@ -254,11 +256,25 @@ export function CheckScreen({
             {check.reviewedBy ? ` — ${check.reviewedBy}` : ''}
           </Banner>
         )}
-        {view.submitQueued && (
+        {view.submitQueued && view.failedFiles.length > 0 ? (
+          <Banner tone="danger" title="Waiting for a photo">
+            {view.failedFiles.length === 1
+              ? 'A photo was'
+              : `${view.failedFiles.length} photos were`}{' '}
+            not accepted. Retry or remove{' '}
+            {view.failedFiles.length === 1 ? 'it' : 'them'} below; the check is
+            submitted once every photo has reached CoreCheck. Your answers are
+            kept.
+          </Banner>
+        ) : view.submitQueued ? (
           <Banner tone="success" title="Submitted on this device">
             It reaches CoreCheck as soon as you are online.
           </Banner>
-        )}
+        ) : view.failedFiles.length > 0 ? (
+          <Banner tone="danger" title="Photo not sent">
+            Retry or remove the photo marked below. Your answers are kept.
+          </Banner>
+        ) : null}
         {!check.capabilities.answer && !view.submitQueued && (
           <Banner tone="info">
             This check cannot be changed from this device.
@@ -486,17 +502,33 @@ export function CheckScreen({
                       <Pressable
                         key={file.id}
                         accessibilityRole="button"
-                        accessibilityLabel="Photo. Long-press to remove."
-                        disabled={!editable}
+                        accessibilityLabel={
+                          file.failed
+                            ? `Photo not sent: ${file.failed}`
+                            : 'Photo. Long-press to remove.'
+                        }
+                        disabled={!editable && !file.failed}
                         onLongPress={() => actions.removeFile(file.id)}
                       >
                         <Image
                           source={{ uri: file.uri }}
-                          style={styles.thumbnail}
+                          style={[
+                            styles.thumbnail,
+                            !!file.failed && local.thumbFailed,
+                          ]}
                         />
                         {!file.uploaded && (
-                          <View style={local.uploading}>
-                            <Icon name="refresh" size={12} color="#fff" />
+                          <View
+                            style={[
+                              local.uploading,
+                              !!file.failed && local.uploadFailed,
+                            ]}
+                          >
+                            <Icon
+                              name={file.failed ? 'warning' : 'refresh'}
+                              size={12}
+                              color="#fff"
+                            />
                           </View>
                         )}
                       </Pressable>
@@ -547,6 +579,29 @@ export function CheckScreen({
                       ].join(', ')}
                     </Text>
                   )}
+                  {files.local
+                    .filter((file) => file.failed)
+                    .map((file) => (
+                      <View key={`failed-${file.id}`} style={local.failedPhoto}>
+                        <Text style={local.failedText}>{file.failed}</Text>
+                        <View style={styles.row}>
+                          <Button
+                            title="Retry"
+                            icon="refresh"
+                            compact
+                            variant="secondary"
+                            onPress={() => actions.retryFile(file.id)}
+                          />
+                          <Button
+                            title="Remove"
+                            icon="trash"
+                            compact
+                            variant="ghost"
+                            onPress={() => actions.removeFile(file.id)}
+                          />
+                        </View>
+                      </View>
+                    ))}
                   {files.local.length > 0 && editable && (
                     <Text style={styles.small}>
                       Long-press a photo to remove it.
@@ -588,6 +643,17 @@ export function CheckScreen({
 }
 
 const local = StyleSheet.create({
+  thumbFailed: { borderWidth: 2, borderColor: colors.danger },
+  uploadFailed: { backgroundColor: colors.danger },
+  failedPhoto: {
+    gap: 8,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+  },
+  failedText: { fontSize: 13, color: colors.dangerText },
   content: { padding: 16, gap: 14 },
   overline: { fontSize: 12, fontWeight: '700', color: colors.muted },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },

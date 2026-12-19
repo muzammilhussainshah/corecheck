@@ -4,8 +4,13 @@ import { In } from 'typeorm';
 import type { z } from 'zod';
 import {
   type AuditAction,
+  DEFECT_SEVERITY_LABELS,
   type DefectDetail,
+  type DefectSeverity,
   type DefectSummary,
+  type DefectWorkConflict,
+  type MobileDefectsResponse,
+  type NotificationUrgency,
   ERROR_CODES,
   type listDefectsQuerySchema,
   type Paginated,
@@ -47,6 +52,22 @@ import { ChecksService } from './checks.service.js';
 import { checkRef } from './recurrence.js';
 
 type ListQuery = z.output<typeof listDefectsQuerySchema>;
+
+/**
+ * A time given by the device for work done offline (MOB-005): kept, but
+ * never later than now nor earlier than `floor`.
+ */
+const deviceTime = (value: string | undefined, floor: Date, now: Date): Date =>
+  value
+    ? new Date(Math.min(now.getTime(), Math.max(new Date(value).getTime(), floor.getTime())))
+    : now;
+
+const sameInstant = (a: Date | null, b: Date | null) =>
+  a === null || b === null ? a === b : Math.abs(a.getTime() - b.getTime()) < 1;
+
+/** Critical Defects are critical notifications; Major ones high (NTF-005). */
+export const severityUrgency = (severity: DefectSeverity): NotificationUrgency =>
+  severity === 'critical' ? 'critical' : severity === 'major' ? 'high' : 'normal';
 
 /** Where a Defect stands against its verification check. */
 const verificationState = (
@@ -171,6 +192,48 @@ export class DefectsService {
     };
   }
 
+  /**
+   * What the mobile app keeps for offline Defect work (FRD 21): every open
+   * or in-progress Defect assigned to the user within their sites, and any
+   * other it already holds that they may still work on (e.g. opened from a
+   * plant). A Defect missing from the answer is removed from the device, so
+   * a reassignment or revoked access ends there too (MOB-AC-03).
+   */
+  async forDevice(
+    auth: CustomerAuth,
+    extraIds: string[],
+  ): Promise<MobileDefectsResponse> {
+    this.require(auth, 'defects.view');
+    const params = new SqlParams();
+    const scope = auth.orgWideScope
+      ? ''
+      : `and p.site_id = any(${params.add([...auth.siteIds])}::uuid[])`;
+    const rows = (await this.db.query(
+      `select d.id
+         from corecheck.defects d
+         join corecheck.plants p on p.id = d.plant_id
+        where d.assignee_user_id = ${params.add(auth.userId)}
+          and d.status <> 'closed' ${scope}
+        order by d.ref_no desc
+        limit 100`,
+      params.values,
+    )) as Array<{ id: string }>;
+    const ids = new Set(rows.map((row) => row.id));
+    for (const id of extraIds) {
+      if (ids.has(id)) continue;
+      try {
+        const { defect } = await this.loadVisible(auth, id);
+        const own = auth.permissions.has('defects.assign') || defect.assigneeUserId === auth.userId;
+        if (defect.status !== 'closed' && own) ids.add(id);
+      } catch {
+        // Out of scope now: left out, so the device forgets it.
+      }
+    }
+    const defects: DefectDetail[] = [];
+    for (const id of ids) defects.push(await this.get(auth, id));
+    return { defects, serverTime: this.clock.now().toISOString() };
+  }
+
   // ----------------------------------------------------------------- write
 
   /** Classify and assign (Appendix C): severity and/or assignee. */
@@ -232,10 +295,13 @@ export class DefectsService {
           {
             kind: 'defect_assigned',
             title: `${defectRef(defect.refNo)} is assigned to you`,
-            body: `${defect.severity} Defect on ${plant.assetId}: ${defect.questionText}`,
+            body: `${DEFECT_SEVERITY_LABELS[input.severity ?? defect.severity]} Defect on ${plant.assetId}: ${defect.questionText}`,
+            action: 'Move it to In Progress, record the corrective work and complete its verification.',
+            urgency: severityUrgency(input.severity ?? defect.severity),
             link: `/defects/${id}`,
             entityType: 'defect',
             entityId: id,
+            siteId: plant.siteId,
           },
           [auth.userId],
         );
@@ -243,17 +309,33 @@ export class DefectsService {
     return this.get(auth, id);
   }
 
-  /** Moves an assigned Defect to In Progress (DFW-001). */
-  async start(auth: CustomerAuth, id: string): Promise<DefectDetail> {
+  /**
+   * Moves an assigned Defect to In Progress (DFW-001). Started offline, it
+   * keeps the time it was started on the device; sent again after a lost
+   * reply, it is accepted once.
+   */
+  async start(
+    auth: CustomerAuth,
+    id: string,
+    startedAt?: string,
+  ): Promise<DefectDetail> {
     this.require(auth, 'defects.start');
     const { defect, plant } = await this.loadVisible(auth, id);
     this.ensureOwnWork(auth, defect);
+    if (defect.status === 'in_progress' && defect.startedBy === auth.userId)
+      return this.get(auth, id);
     if (defect.status !== 'open')
-      throw conflict(ERROR_CODES.CONFLICT, 'Only an open Defect can be started.');
+      throw conflict(
+        ERROR_CODES.CONFLICT,
+        defect.status === 'closed'
+          ? `${defectRef(defect.refNo)} is closed.`
+          : `${defectRef(defect.refNo)} is already in progress.`,
+      );
+    const at = deviceTime(startedAt, defect.reopenedAt ?? defect.raisedAt, this.clock.now());
     await this.db.update(
       DefectEntity,
       { id },
-      { status: 'in_progress', startedAt: this.clock.now(), startedBy: auth.userId },
+      { status: 'in_progress', startedAt: at, startedBy: auth.userId },
     );
     await this.record(
       userActor(auth),
@@ -265,11 +347,23 @@ export class DefectsService {
     return this.get(auth, id);
   }
 
-  /** Corrective action and repair notes (DFW-002). */
+  /**
+   * Corrective action and repair notes (DFW-002). From the mobile app the
+   * work carries the time it was written and the recorded time it was based
+   * on: if someone else has recorded different work since, it is refused
+   * with theirs (WORK_CONFLICT) so the user can choose, and `force` then
+   * keeps the user's. The user's own older edit never replaces a newer one.
+   */
   async recordWork(
     auth: CustomerAuth,
     id: string,
-    input: { correctiveAction?: string; repairNotes?: string },
+    input: {
+      correctiveAction?: string;
+      repairNotes?: string;
+      recordedAt?: string;
+      baseRecordedAt?: string | null;
+      force?: boolean;
+    },
   ): Promise<DefectDetail> {
     this.require(auth, 'defects.record_work');
     const { defect, plant } = await this.loadVisible(auth, id);
@@ -277,6 +371,34 @@ export class DefectsService {
     this.ensureInProgress(defect);
     const correctiveAction = input.correctiveAction?.trim() || null;
     const repairNotes = input.repairNotes?.trim() || null;
+    const now = this.clock.now();
+    const recordedAt = deviceTime(input.recordedAt, defect.startedAt ?? defect.raisedAt, now);
+    const differs =
+      correctiveAction !== (defect.correctiveAction ?? null) ||
+      repairNotes !== (defect.repairNotes ?? null);
+    if (input.baseRecordedAt !== undefined && differs && defect.workRecordedAt) {
+      const base = input.baseRecordedAt ? new Date(input.baseRecordedAt) : null;
+      const moved = !sameInstant(base, defect.workRecordedAt);
+      if (moved && defect.workRecordedBy === auth.userId) {
+        // The user's own work from elsewhere is newer: keep it.
+        if (defect.workRecordedAt > recordedAt) return this.get(auth, id);
+      } else if (moved && !input.force) {
+        const names = await this.people.names([defect.workRecordedBy]);
+        const theirs: DefectWorkConflict = {
+          correctiveAction: defect.correctiveAction,
+          repairNotes: defect.repairNotes,
+          recordedBy: defect.workRecordedBy
+            ? (names.get(defect.workRecordedBy) ?? 'Unknown')
+            : null,
+          recordedAt: defect.workRecordedAt.toISOString(),
+        };
+        throw conflict(
+          ERROR_CODES.WORK_CONFLICT,
+          `${theirs.recordedBy ?? 'Someone'} recorded different work on ${defectRef(defect.refNo)} after you last synced. Choose which to keep.`,
+          { theirs },
+        );
+      }
+    }
     // Nothing written and nothing on record: there is no work to record,
     // and the history must not say there was (tracker 14).
     if (
@@ -303,7 +425,7 @@ export class DefectsService {
         correctiveAction,
         repairNotes,
         workRecordedBy: cleared ? null : auth.userId,
-        workRecordedAt: cleared ? null : this.clock.now(),
+        workRecordedAt: cleared ? null : recordedAt,
       },
     );
     await this.record(
@@ -325,18 +447,26 @@ export class DefectsService {
     return this.get(auth, id);
   }
 
+  /** Repair evidence (DFW-002); a photo resent by the mobile app is kept once. */
   async addEvidence(
     auth: CustomerAuth,
     id: string,
     upload: UploadedFile,
+    clientId?: string,
   ): Promise<DefectDetail> {
     this.require(auth, 'defects.record_work');
     const { defect, plant } = await this.loadVisible(auth, id);
+    if (
+      clientId &&
+      (await this.db.countBy(DefectEvidenceEntity, { defectId: id, clientId }))
+    )
+      return this.get(auth, id);
     this.ensureOwnWork(auth, defect);
     this.ensureInProgress(defect);
     const file = checkDocumentFile(upload);
     const result = await this.db.insert(DefectEvidenceEntity, {
       orgId: this.tenantDb.orgId,
+      clientId: clientId ?? null,
       defectId: id,
       storagePath: 'pending',
       fileName: file.fileName,
@@ -481,9 +611,14 @@ export class DefectsService {
           plant.status === 'restricted'
             ? `${defect.questionText}. The plant is still Restricted/Offline until it is returned to service.`
             : defect.questionText,
+        action:
+          plant.status === 'restricted'
+            ? 'Return the plant to service when it is safe to use.'
+            : 'No action needed.',
         link: `/defects/${id}`,
         entityType: 'defect',
         entityId: id,
+        siteId: plant.siteId,
       },
       [auth.userId],
     );

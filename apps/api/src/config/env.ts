@@ -94,6 +94,36 @@ const envObject = z.object({
     .min(0)
     .max(1440)
     .default(15),
+  /**
+   * How often queued email and push notifications are sent and waiting
+   * records escalated (NTF-001, NTF-003). 0 turns it off (tests send
+   * themselves).
+   */
+  NOTIFICATION_DELIVERY_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(3600)
+    .default(30),
+  /**
+   * Email delivery (FRD 26 "Email provider"): "brevo" sends through Brevo's
+   * transactional API; "log" records messages in the server log instead
+   * (development and tests; in production they are marked not sent).
+   */
+  EMAIL_DRIVER: z.enum(['log', 'brevo']).default('log'),
+  BREVO_API_KEY: z.string().trim().min(20).optional(),
+  /** The verified sender address, e.g. notifications@corecheck.app. */
+  EMAIL_FROM_ADDRESS: z.email('EMAIL_FROM_ADDRESS must be an email address.').optional(),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(80).default('CoreCheck'),
+  EMAIL_REPLY_TO: z.email('EMAIL_REPLY_TO must be an email address.').optional(),
+  /**
+   * Native push (FRD 26 "Native push provider"): "fcm" sends through
+   * Firebase Cloud Messaging, which reaches Android directly and iOS through
+   * the APNs key held in the Firebase project; "log" records instead.
+   */
+  PUSH_DRIVER: z.enum(['log', 'fcm']).default('log'),
+  /** The Firebase service account key: its JSON, or that JSON in base64. */
+  FCM_SERVICE_ACCOUNT: z.string().trim().min(20).optional(),
   SUPABASE_STORAGE_BUCKET: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'Use lower-case letters, digits and -.')
@@ -111,6 +141,22 @@ export const envSchema = envObject.superRefine((env, ctx) => {
         });
     }
   }
+  if (env.EMAIL_DRIVER === 'brevo') {
+    for (const key of ['BREVO_API_KEY', 'EMAIL_FROM_ADDRESS'] as const) {
+      if (!env[key])
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is required when EMAIL_DRIVER is brevo.`,
+        });
+    }
+  }
+  if (env.PUSH_DRIVER === 'fcm' && !env.FCM_SERVICE_ACCOUNT)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['FCM_SERVICE_ACCOUNT'],
+      message: 'FCM_SERVICE_ACCOUNT is required when PUSH_DRIVER is fcm.',
+    });
   if (env.NODE_ENV !== 'production') return;
   if (env.STORAGE_DRIVER !== 'supabase') {
     ctx.addIssue({
