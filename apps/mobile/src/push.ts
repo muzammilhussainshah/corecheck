@@ -64,10 +64,27 @@ const allowed = async (): Promise<boolean> => {
   );
 };
 
+const platform = (): 'ios' | 'android' =>
+  Platform.OS === 'ios' ? 'ios' : 'android';
+
+/** Push is on for this session: allowed, and listening. */
+let listening = false;
+/** The server holds this device's token for the session. */
+let registered = false;
+
+const register = async (): Promise<void> => {
+  await registerDevice(await getToken(getMessaging()), platform());
+  registered = true;
+};
+
 /**
  * Registers this device for the signed-in session's push notifications and
  * listens for them. Returns a function that stops listening. The server
  * forgets the token when the session ends (sign-out, revoked access).
+ *
+ * The app is often opened without a signal, so listening does not wait for
+ * the server: a registration that fails is tried again by
+ * retryPushRegistration after the next successful sync.
  */
 export const startPush = async (handlers: {
   /** A notification arrived while the app was open. */
@@ -77,14 +94,22 @@ export const startPush = async (handlers: {
 }): Promise<() => void> => {
   if (!available()) return () => undefined;
   const messaging = getMessaging();
-  const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const stops: Array<() => void> = [];
+  const stopAll = () => {
+    listening = false;
+    registered = false;
+    stops.forEach((stop) => stop());
+  };
   try {
     if (!(await allowed())) return () => undefined;
-    await registerDevice(await getToken(messaging), platform);
     stops.push(
       onTokenRefresh(messaging, (token) => {
-        void registerDevice(token, platform).catch(() => undefined);
+        registered = false;
+        void registerDevice(token, platform())
+          .then(() => {
+            registered = true;
+          })
+          .catch(() => undefined);
       }),
       onMessage(messaging, (message) =>
         handlers.onForeground(asMessage(message)),
@@ -93,17 +118,29 @@ export const startPush = async (handlers: {
         handlers.onOpen(asMessage(message)),
       ),
     );
+    listening = true;
     const initial = await getInitialNotification(messaging);
     if (initial) handlers.onOpen(asMessage(initial));
   } catch (error) {
     // Push is an extra channel: the app carries on without it.
-    console.warn('[push] Could not register for notifications', error);
+    console.warn('[push] Could not start notifications', error);
+    return stopAll;
   }
-  return () => stops.forEach((stop) => stop());
+  await register().catch((error: unknown) => {
+    console.warn('[push] Could not register yet; will retry after sync', error);
+  });
+  return stopAll;
+};
+
+/** Registers the token once there is a connection, if that has not happened yet. */
+export const retryPushRegistration = async (): Promise<void> => {
+  if (!listening || registered) return;
+  await register().catch(() => undefined);
 };
 
 /** A new token next time, so the next user of the device is not sent this one's. */
 export const forgetPushToken = async (): Promise<void> => {
   if (!available()) return;
+  registered = false;
   await deleteToken(getMessaging()).catch(() => undefined);
 };

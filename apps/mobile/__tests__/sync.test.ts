@@ -43,9 +43,11 @@ const mockServer: {
   calls: string[];
   fail: Record<string, ApiError | undefined>;
   defectsOnServer: string[];
+  /** Checks the download returns; null returns every check on the device. */
+  checksOnServer: string[] | null;
   /** Answers the server holds after a save, as it returns them. */
   answers: Array<{ questionId: string; value: unknown; comment: string | null; answeredBy: string }>;
-} = { calls: [], fail: {}, defectsOnServer: ['d1'], answers: [] };
+} = { calls: [], fail: {}, defectsOnServer: ['d1'], checksOnServer: null, answers: [] };
 
 jest.mock('../src/api', () => {
   class RequestFailed extends Error {
@@ -98,7 +100,12 @@ jest.mock('../src/api', () => {
     uploadDefectEvidence: (file: { id: string }) => call(`evidence:${file.id}`)(),
     mobileSync: async () => {
       mockServer.calls.push('download:checks');
-      return { checks: mockStore.checks, meters: [], serverTime: '' };
+      const on = mockServer.checksOnServer;
+      return {
+        checks: on ? mockStore.checks.filter((c) => on.includes(c.id)) : mockStore.checks,
+        meters: [],
+        serverTime: '',
+      };
     },
     mobileDefects: async () => {
       mockServer.calls.push('download:defects');
@@ -215,6 +222,7 @@ beforeEach(() => {
   mockServer.calls = [];
   mockServer.fail = {};
   mockServer.defectsOnServer = ['d1'];
+  mockServer.checksOnServer = null;
   mockServer.answers = [];
 });
 
@@ -314,6 +322,20 @@ describe('sync: checks', () => {
     expect(mockStore.files[0]!.failed).toBeNull();
     expect(mockStore.outbox).toHaveLength(2);
     expect(mockStore.rejections).toEqual([]);
+  });
+
+  it('does not report a check this device submitted as removed, only one taken away', async () => {
+    mockStore.checks = [
+      { id: 'c1', ref: 'CHK-000001' },
+      { id: 'c2', ref: 'CHK-000002' },
+    ];
+    mockStore.outbox = [answer('a1'), submission];
+    // After the pass the server no longer lists either: c1 because it was
+    // submitted from here, c2 because it was reassigned.
+    mockServer.checksOnServer = [];
+    const result = await syncNow();
+    expect(mockServer.calls).toContain('submit:c1');
+    expect(result.removed).toBe(1);
   });
 
   it('keeps everything queued when there is no connection', async () => {

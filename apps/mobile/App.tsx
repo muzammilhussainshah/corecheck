@@ -35,7 +35,11 @@ import {
   type Mutation,
   type Rejection,
 } from './src/model';
-import { forgetPushToken, startPush } from './src/push';
+import {
+  forgetPushToken,
+  retryPushRegistration,
+  startPush,
+} from './src/push';
 import { AlertsScreen } from './src/screens/AlertsScreen';
 import { ChangePinScreen } from './src/screens/ChangePinScreen';
 import { CheckScreen } from './src/screens/CheckScreen';
@@ -280,6 +284,8 @@ function App() {
         message: parts.length ? parts.join(' ') : null,
       }));
       void loadAlerts();
+      // Push could not register if the app was opened without a signal.
+      void retryPushRegistration();
     } catch (error) {
       setStatus((current) => ({ ...current, syncing: false }));
       if (error instanceof api.RequestFailed && error.sessionEnded)

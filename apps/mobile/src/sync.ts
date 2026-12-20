@@ -48,7 +48,10 @@ import {
 } from './model';
 
 export interface SyncResult {
-  /** Checks removed from the device because access was withdrawn. */
+  /**
+   * Checks removed from the device because someone else submitted them or
+   * access was withdrawn; not those this device submitted itself.
+   */
   removed: number;
   /** Defects removed: closed, reassigned or out of the user's sites. */
   removedDefects: number;
@@ -58,6 +61,14 @@ export interface SyncResult {
 const MAX_PHOTO_ATTEMPTS = 3;
 
 let running: Promise<SyncResult> | null = null;
+
+/**
+ * Checks whose submission this device sent and the server accepted. They
+ * leave the device at the next download like any other, but they are the
+ * user's own work done, not something taken away, so they are not reported
+ * as removed. Kept across passes in case the download fails after the send.
+ */
+const submittedHere = new Set<string>();
 
 /**
  * One synchronisation pass (MOB-005):
@@ -115,6 +126,8 @@ const run = async (): Promise<SyncResult> => {
   await forgetChecks(revoked);
   await replaceChecks(snapshot);
   await clearSyncedWork();
+  const taken = revoked.filter((id) => !submittedHere.has(id));
+  for (const id of revoked) submittedHere.delete(id);
 
   const held = [
     ...new Set([
@@ -129,7 +142,7 @@ const run = async (): Promise<SyncResult> => {
   );
   await forgetDefects(gone);
   await replaceDefects(defects);
-  return { removed: revoked.length, removedDefects: gone.length };
+  return { removed: taken.length, removedDefects: gone.length };
 };
 
 const sendChecks = async () => {
@@ -205,6 +218,7 @@ const sendChecks = async () => {
         await removeFromOutbox(batch.mutations.map((mutation) => mutation.id));
       } else {
         await submit(batch.checkId);
+        submittedHere.add(batch.checkId);
         await removeFromOutbox([batch.mutation.id]);
       }
     } catch (error) {

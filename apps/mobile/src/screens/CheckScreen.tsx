@@ -10,12 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  type Asset,
-  launchCamera,
-  launchImageLibrary,
-  type ImagePickerResponse,
-} from 'react-native-image-picker';
+import type { Asset } from 'react-native-image-picker';
+import { pickPhoto } from '../photos';
 import {
   type AnswerValue,
   answerFails,
@@ -58,15 +54,6 @@ export interface CheckActions {
   dismissRejection: () => void;
   back: () => void;
 }
-
-const PICKER_OPTIONS = {
-  mediaType: 'photo' as const,
-  maxWidth: 1600,
-  maxHeight: 1600,
-  quality: 0.8 as const,
-  // No location or other metadata leaves the device (EVD-004, MOB-009).
-  includeExtra: false,
-};
 
 const choicesOf = (question: TemplateQuestion) =>
   question.type === 'pass_fail'
@@ -162,12 +149,9 @@ export function CheckScreen({
   };
 
   const pick = async (questionId: string, fromLibrary: boolean) => {
-    const result: ImagePickerResponse = fromLibrary
-      ? await launchImageLibrary(PICKER_OPTIONS)
-      : await launchCamera({ ...PICKER_OPTIONS, saveToPhotos: false });
-    const asset = result.assets?.[0];
-    if (asset?.uri) actions.addFile(questionId, asset);
-    else if (result.errorMessage) setProblems([result.errorMessage]);
+    const { asset, error } = await pickPhoto(fromLibrary);
+    if (asset) actions.addFile(questionId, asset);
+    else if (error) setProblems([error]);
   };
 
   const submit = () => {
