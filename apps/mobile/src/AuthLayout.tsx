@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -10,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, LogoMark } from './ui';
+import { colors, KeyboardScreen, LogoMark } from './ui';
 
 /**
  * The frame of the sign-in screens: a brand header with the CoreCheck mark
@@ -33,10 +31,7 @@ export function AuthLayout({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView
-      style={local.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardScreen style={local.root}>
       <StatusBar barStyle="light-content" />
       <ScrollView
         contentContainerStyle={[
@@ -73,7 +68,7 @@ export function AuthLayout({
 
         {footer && <View style={local.footer}>{footer}</View>}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

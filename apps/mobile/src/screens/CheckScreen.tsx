@@ -36,6 +36,7 @@ import {
   colors,
   Icon,
   Meta,
+  KeyboardScreen,
   styles,
   TopBar,
 } from '../ui';
@@ -162,7 +163,7 @@ export function CheckScreen({
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <TopBar
         title={check.template.name}
         subtitle={`${check.ref} · ${check.plant.assetId}`}
@@ -622,7 +623,7 @@ export function CheckScreen({
           <Button title="Submit check" icon="check" onPress={submit} />
         </View>
       )}
-    </View>
+    </KeyboardScreen>
   );
 }
 

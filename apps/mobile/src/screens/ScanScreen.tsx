@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
   StatusBar,
@@ -12,7 +11,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera } from 'react-native-camera-kit';
 import { tokenFromCode } from '../model';
-import { Banner, Button, colors, Field, IconButton, styles } from '../ui';
+import {
+  Banner,
+  Button,
+  colors,
+  Field,
+  IconButton,
+  KeyboardScreen,
+  styles,
+} from '../ui';
 
 /**
  * Scans a plant's CoreCheck QR code with the camera (PLT-AC-04). The code
@@ -73,10 +80,7 @@ export function ScanScreen({
   };
 
   return (
-    <KeyboardAvoidingView
-      style={local.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardScreen style={local.screen}>
       <StatusBar barStyle="light-content" />
       <View style={styles.cameraBox}>
         {allowed === true && (
@@ -151,7 +155,7 @@ export function ScanScreen({
           }}
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

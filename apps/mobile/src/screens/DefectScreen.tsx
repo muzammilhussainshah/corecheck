@@ -26,6 +26,7 @@ import {
   colors,
   Icon,
   Meta,
+  KeyboardScreen,
   styles,
   TopBar,
 } from '../ui';
@@ -99,7 +100,7 @@ export function DefectScreen({
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <TopBar
         title={defect.ref}
         subtitle={defect.plant.name}
@@ -490,7 +491,7 @@ export function DefectScreen({
           </Banner>
         )}
       </ScrollView>
-    </View>
+    </KeyboardScreen>
   );
 }
 

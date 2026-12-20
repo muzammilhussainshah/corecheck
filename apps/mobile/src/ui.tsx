@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -14,6 +15,26 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+
+/**
+ * A screen that keeps the focused field above the keyboard. The app draws
+ * edge to edge (gradle.properties edgeToEdgeEnabled), so Android no longer
+ * shrinks the window for the keyboard (adjustResize has no effect): the
+ * padding has to come from here on both platforms.
+ */
+export function KeyboardScreen({
+  style,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <KeyboardAvoidingView style={[{ flex: 1 }, style]} behavior="padding">
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
 
 /** The CoreCheck palette, shared with the web app (packages/ui/src/theme.ts). */
 export const colors = {
