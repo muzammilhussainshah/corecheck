@@ -17,6 +17,7 @@ export * from './pin.js';
 export * from './plant-import.js';
 export * from './poc.js';
 export * from './reception.js';
+export * from './reports.js';
 export * from './roles.js';
 export * from './schemas.js';
 export * from './statuses.js';

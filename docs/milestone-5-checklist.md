@@ -17,7 +17,7 @@ App chala kar aur code dekh kar recommended option chuna. Client kuch aur chahe 
 | --- | --- | --- |
 | Reports ka dhancha | Ek report engine, 16 definitions (columns, filters, query); alag alag 16 screens nahi | Scope, filters aur export ek hi jagah test honge |
 | Report scope | Wahi scope jo lists aur dashboard mein hai; team/discipline filter bhi | Card, list aur report ka number hamesha ek |
-| Export limits | Excel/CSV 50,000 rows, PDF 2,000; zyada par "filter lagayein" ka message, chup chaap kaatna nahi | Server memory; adhoora export ghalat fehmi paida karta hai |
+| Export limits | Excel/CSV 20,000 rows, PDF 2,000; zyada par "filter lagayein" ka message, chup chaap kaatna nahi | Render free server ki 512MB memory (50,000 rows par 430MB lagti thi); adhoora export ghalat fehmi paida karta hai |
 | Dashboard | Ek hi page, role ke hisab se tarteeb aur cards; 5 alag dashboards nahi | Maujooda cards ke numbers sahi hain |
 | User import | Plant import wala flow; ek file mein 500 rows; temporary PINs commit ke baad sirf ek dafa dikhen/download hon | PIN hash hota hai, dobara nahi dikh sakta (SEC-002) |
 | Retention | Default 2 saal, Admin 1 se 10 saal rakh sake | AUD-005 |
@@ -59,26 +59,26 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 
 **Buniyad**
 
-- [ ] Report catalogue page: sirf ijazat wali reports
-- [ ] Reports API: permission + site scope server par (RPT-002); bina permission direct URL par access denied (RPT-AC-03)
-- [ ] Team / discipline scope reports par (RPT-002)
-- [ ] Combinable filters (RPT-003): date range, site, area, plant, type, category, make/model, owner, ownership, plant status, template, check status, result, assignee, discipline, Defect status/severity, document type/status, reception status, completed by, Asset ID, Plant Number, Serial
-- [ ] Report row se asli record kholna (RPT-004)
-- [ ] Ek export service: Excel, CSV aur PDF (RPT-005)
-- [ ] Har export par report ka naam, filters, waqt aur user (RPT-006); export audit mein
-- [ ] Bari report par row limit ka saaf message (abhi list export 5,000 rows par rukta hai)
+- [x] Report catalogue page: sirf ijazat wali reports
+- [x] Reports API: permission + site scope server par (RPT-002); bina permission direct URL par access denied (RPT-AC-03)
+- [ ] Team / discipline scope reports par (RPT-002) — abhi scope lists aur dashboard jaisa hai: user ki sites
+- [ ] (kuch bana) Combinable filters (RPT-003) — in teen reports ke filters bane; document aur reception wale filters apni reports ke sath: date range, site, area, plant, type, category, make/model, owner, ownership, plant status, template, check status, result, assignee, discipline, Defect status/severity, document type/status, reception status, completed by, Asset ID, Plant Number, Serial
+- [x] Report row se asli record kholna (RPT-004)
+- [x] Ek export service: Excel, CSV aur PDF (RPT-005)
+- [x] Har export par report ka naam, filters, waqt aur user (RPT-006); export audit mein
+- [x] Bari report par row limit ka saaf message (Excel/CSV 20,000, PDF 2,000). Purana list export ab bhi 5,000 par rukta hai
 
 **16 standard reports (FRD 18.1)**
 
-- [ ] Plant Register — (kuch bana) Excel/CSV export maujood; PDF aur RPT-006 header baqi
+- [x] Plant Register
 - [ ] Plant Reception Report
-- [ ] Check History — (kuch bana) Checks list CSV
+- [x] Check History
 - [ ] Due Checks
 - [ ] Overdue Checks
 - [ ] Check Compliance
 - [ ] Completed Checks
 - [ ] Failed Checks
-- [ ] Defect Register — (kuch bana) Defects list CSV
+- [x] Defect Register
 - [ ] Open Defects
 - [ ] Closed Defects
 - [ ] Plant Status Report

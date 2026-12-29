@@ -38,7 +38,7 @@ const LABEL_LIMIT = 500;
  * Text a spreadsheet would run as a formula is prefixed with an apostrophe,
  * so an exported value can never execute in Excel (CSV injection).
  */
-const safeCell = (value: string): string =>
+export const safeCell = (value: string): string =>
   /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 
 export const csvCell = (value: string): string => {
@@ -65,7 +65,7 @@ const fitLine = (
 };
 
 /** Text wrapped on words into at most `max` lines, the last cut to fit. */
-const fitLines = (
+export const fitLines = (
   doc: PDFKit.PDFDocument,
   text: string,
   width: number,

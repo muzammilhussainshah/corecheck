@@ -477,3 +477,27 @@ Migration `1761700000000-checks-and-defects.ts`.
 | iOS build | Pods must be reinstalled on a Mac (`pod install`): React Native Firebase links static frameworks, and SQLCipher replaces SQLite. |
 | Background sync while the app is closed | Not added: sync runs whenever the app is open or reopened (see "When it syncs"). OS background tasks can follow if the client wants them. |
 | Staging sign-off | Run `db:migrate` on staging and set the notification variables. |
+
+## 21. Milestone 5 design (FRD 18)
+
+### Reports
+
+- **One engine, many definitions.** `packages/shared/src/reports.ts` lists each
+  report (name, permission, filters); `apps/api/src/reports/report-queries.ts`
+  holds its tables, columns and filter SQL. Permission, scope, paging, exports
+  and audit are written once, in `ReportsService`. The web pages are built from
+  the same definitions.
+- **Scope (RPT-002)** is the lists' and dashboard's: the user's sites, unless
+  the role sees the whole organisation. Opening a report needs `reports.view`
+  and the permission for its records; exporting also needs `reports.export`.
+- **Same records on screen and in the file (RPT-AC-02).** Both run the same
+  query. A filter the report does not have is refused, never ignored.
+- **Export limits.** Excel and CSV 20,000 rows, PDF 2,000. A longer report is
+  refused with a message, never shortened. Measured on a development PC with
+  Check History: at 50,000 rows the API process reached about 430 MB for Excel,
+  too close to the 512 MB of the Render free plan; just under 20,000 rows it
+  reached 277 MB. Excel and PDF rows are written in batches so other requests
+  are not held up (longest wait during the 50,000-row export: 2.1 s before,
+  0.1 s after). Not measured on Render, whose CPU is slower.
+- **Audit.** Each export is recorded as `report.exported` with the report,
+  format, filters and row count.

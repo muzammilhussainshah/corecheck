@@ -19,6 +19,7 @@ import { PlantsModule } from './plants/plants.module.js';
 import { TemplatesModule } from './templates/templates.module.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { PocModule } from './poc/poc.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module.js';
     PlantsModule,
     TemplatesModule,
     ChecksModule,
+    ReportsModule,
     PocModule,
   ],
   providers: [

@@ -80,6 +80,10 @@ import {
   type ReturnToServiceInput,
   type UpdatePlantInput,
   type PocPullResponse,
+  type ReportKey,
+  type ReportOptions,
+  type ReportPage,
+  type ReportQuery,
   type RoleSummary,
   type SeatUsage,
   type SetRequiredDocumentsInput,
@@ -1077,6 +1081,20 @@ export const api = createApi({
       invalidatesTags: ['Meter', 'Plant'],
     }),
 
+    // ------------------------------------------------------------ reports
+    reportCatalogue: build.query<ReportKey[], void>({
+      query: () => ({ url: '/reports' }),
+    }),
+    reportOptions: build.query<ReportOptions, ReportKey>({
+      query: (key) => ({ url: `/reports/${key}/options` }),
+    }),
+    report: build.query<ReportPage, ReportQuery & { key: ReportKey }>({
+      query: ({ key, ...params }) => ({
+        url: `/reports/${key}`,
+        params: cleanParams({ ...params }),
+      }),
+    }),
+
     // -------------------------------------------------------------- audit
     auditEvents: build.query<Paginated<AuditEvent>, ListAuditQuery>({
       query: (params) => ({
@@ -1173,6 +1191,9 @@ export const {
   useCheckReasonActionMutation,
   useAssignCheckMutation,
   useRescheduleCheckMutation,
+  useReportCatalogueQuery,
+  useReportOptionsQuery,
+  useReportQuery,
   useDefectsQuery,
   useDefectQuery,
   useAssignDefectMutation,

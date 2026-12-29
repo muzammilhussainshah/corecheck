@@ -153,6 +153,9 @@ export const AUDIT_ACTIONS = {
   'defect.reopened': 'Defect reopened',
   'defect.exported': 'Defect list exported',
 
+  // Reports
+  'report.exported': 'Report exported',
+
   // Notifications (NTF-003, NTF-004)
   'notification.rule_changed': 'Notification settings changed',
   'notification.preference_changed': 'Notification preference changed',
@@ -206,6 +209,7 @@ export const AUDIT_CATEGORIES = [
   { key: 'schedule', label: 'Schedules' },
   { key: 'check', label: 'Checks' },
   { key: 'defect', label: 'Defects' },
+  { key: 'report', label: 'Reports' },
   { key: 'seat_limit', label: 'Seats' },
   { key: 'notification', label: 'Notifications' },
   { key: 'device', label: 'Mobile devices' },
