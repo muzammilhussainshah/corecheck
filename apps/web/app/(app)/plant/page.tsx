@@ -27,6 +27,8 @@ import { useState } from 'react';
 import {
   type ApiError,
   type ListPlantsQuery,
+  PLANT_ATTENTION_LABELS,
+  PLANT_ATTENTIONS,
   PLANT_OWNERSHIP_LABELS,
   PLANT_OWNERSHIPS,
   PLANT_STATUS_LABELS,
@@ -69,6 +71,7 @@ interface Filters {
   ownership: string | null;
   companyId: string | null;
   compliance: string | null;
+  attention: string | null;
 }
 const NO_FILTERS: Filters = {
   status: null,
@@ -78,6 +81,7 @@ const NO_FILTERS: Filters = {
   ownership: null,
   companyId: null,
   compliance: null,
+  attention: null,
 };
 
 const useStatusCount = (status?: PlantStatus) =>
@@ -107,6 +111,7 @@ export default function PlantRegisterPage() {
     ...NO_FILTERS,
     status: (params.get('status') as StatusFilter | null) ?? null,
     compliance: params.get('compliance'),
+    attention: params.get('attention'),
   };
   const [filters, setFilters] = useState<Filters>(fromLink);
   const [draft, setDraft] = useState<Filters>(fromLink);
@@ -129,6 +134,8 @@ export default function PlantRegisterPage() {
     companyId: filters.companyId ?? undefined,
     compliance: (filters.compliance ??
       undefined) as ListPlantsQuery['compliance'],
+    attention: (filters.attention ??
+      undefined) as ListPlantsQuery['attention'],
     sort: sort.field as ListPlantsQuery['sort'],
     order: sort.order,
   };
@@ -535,6 +542,19 @@ export default function PlantRegisterPage() {
                 label: PLANT_STATUS_LABELS[status],
               })),
               'status',
+            ),
+          },
+          {
+            key: 'attention',
+            label: 'Needs attention',
+            count: draft.attention ? 1 : 0,
+            content: single(
+              'attention',
+              PLANT_ATTENTIONS.map((value) => ({
+                value,
+                label: PLANT_ATTENTION_LABELS[value],
+              })),
+              'needs attention',
             ),
           },
           {

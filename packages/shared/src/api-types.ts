@@ -1160,13 +1160,30 @@ export interface TemplateImportDetail extends TemplateImportSummary {
  * user may not see that kind of record. Dates are in the organisation's
  * time zone (DSH-AC-03).
  */
+export interface DashboardWorkload {
+  kind: 'site' | 'team' | 'discipline';
+  id: string;
+  name: string;
+  due: number;
+  overdue: number;
+  awaitingReview: number;
+  completedRecently: number;
+}
+
 export interface DashboardSummary {
   period: { today: string; weekEnd: string; monthEnd: string; recentFrom: string };
+  /**
+   * For someone who does checks rather than reviews them: their own work
+   * comes first and "recently completed" is what they completed (FRD 6.2).
+   */
+  personal: boolean;
   plant: {
     pendingReception: number;
     awaitingApproval: number;
     online: number;
     offline: number;
+    missingInformation: number;
+    possibleDuplicates: number;
   } | null;
   /**
    * Plant whose mandatory documents are missing, expired or not valid (the
@@ -1174,12 +1191,14 @@ export interface DashboardSummary {
    * approaching expiry (the Documents page filters).
    */
   documents: {
+    plantMissing: number;
     plantNotValid: number;
     expired: number;
     approachingExpiry: number;
   } | null;
   checks: {
     mine: number;
+    mineOverdue: number;
     dueToday: number;
     dueThisWeek: number;
     dueThisMonth: number;
@@ -1208,9 +1227,19 @@ export interface DashboardSummary {
     plant: { id: string; assetId: string; name: string };
     action: string;
     summary: string;
+    /** Quarantined, Not in Use or Off-hired, when restricted as such. */
+    restrictionReason: RestrictionReason | null;
     by: string | null;
     at: string;
   }>;
+  /**
+   * Busiest first, at most ten of each kind: the user's sites, and their own
+   * teams and disciplines (every one, for those in none). Empty for people
+   * whose dashboard is personal.
+   */
+  workload: DashboardWorkload[];
+  /** Notifications that did not arrive in the last 7 days (NTF-007). */
+  deliveries: { failed: number; bounced: number } | null;
 }
 
 // ------------------------------------------------------------ mobile app

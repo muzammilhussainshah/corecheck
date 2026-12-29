@@ -4,6 +4,7 @@ import { Button, Group, Select, Stack, Text } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconCalendar } from '@tabler/icons-react';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   type ApiError,
@@ -58,8 +59,15 @@ const NO_FILTERS: Filters = { kind: null, channel: null, status: null, from: '',
 export default function NotificationHistoryPage() {
   const { me } = useSession();
   const tz = me?.organisation.timeZone;
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [draft, setDraft] = useState<Filters>(NO_FILTERS);
+  // The dashboard opens this already filtered (DSH-011).
+  const params = useSearchParams();
+  const fromLink: Filters = {
+    ...NO_FILTERS,
+    status: params.get('status') as NotificationDeliveryStatus | null,
+    from: params.get('from') ?? '',
+  };
+  const [filters, setFilters] = useState<Filters>(fromLink);
+  const [draft, setDraft] = useState<Filters>(fromLink);
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);

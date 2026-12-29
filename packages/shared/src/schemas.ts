@@ -26,6 +26,7 @@ import {
   QUESTION_TYPES,
   TEMPLATE_PURPOSES,
   PLANT_COMPANY_KINDS,
+  PLANT_ATTENTIONS,
   PLANT_COMPLIANCE_STATES,
   PLANT_OWNERSHIPS,
   PLANT_STATUSES,
@@ -477,6 +478,8 @@ const plantFilters = {
   status: z.enum([...PLANT_STATUSES, 'archived']).optional(),
   /** Standing against mandatory documents (the register's document filter). */
   compliance: z.enum(PLANT_COMPLIANCE_STATES).optional(),
+  /** Records needing attention, as the dashboard counts them. */
+  attention: z.enum(PLANT_ATTENTIONS).optional(),
   sort: z.enum(PLANT_SORT_FIELDS).default('assetId'),
   order: sortOrder,
 };
@@ -953,6 +956,9 @@ export const listChecksQuerySchema = paginationQuerySchema.extend({
   siteId: id.optional(),
   templateId: id.optional(),
   defectId: id.optional(),
+  /** Work given to a team or discipline, for the dashboard's workload. */
+  assigneeTeamId: id.optional(),
+  assigneeDisciplineId: id.optional(),
   search: z.string().trim().max(100).optional(),
   /** Due date range, for the dashboard's Due Checks area (DSH-002). */
   dueFrom: isoDate.optional(),

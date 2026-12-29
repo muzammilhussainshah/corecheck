@@ -67,6 +67,8 @@ export default function ChecksPage() {
     failed: params.get('failed') === 'true' ? ('true' as const) : undefined,
     withDefects:
       params.get('withDefects') === 'true' ? ('true' as const) : undefined,
+    assigneeTeamId: params.get('assigneeTeamId') ?? undefined,
+    assigneeDisciplineId: params.get('assigneeDisciplineId') ?? undefined,
     label: params.get('label') ?? undefined,
   }));
   const hasLinked = !!(
@@ -74,7 +76,9 @@ export default function ChecksPage() {
     linked.dueTo ||
     linked.submittedFrom ||
     linked.failed ||
-    linked.withDefects
+    linked.withDefects ||
+    linked.assigneeTeamId ||
+    linked.assigneeDisciplineId
   );
   const [view, setView] = useState<CheckView>(
     requested && CHECK_VIEWS.includes(requested) ? requested : 'mine',
@@ -86,11 +90,17 @@ export default function ChecksPage() {
   const [creating, { open, close }] = useDisclosure();
   useOpenFromQuery(open);
   // Combinable filters, each clearable on its own (LST-002, LST-003).
-  const [siteId, setSiteId] = useState<string | null>(null);
+  const [siteId, setSiteId] = useState<string | null>(
+    params.get('siteId'),
+  );
   const [templateId, setTemplateId] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(
+    params.get('status'),
+  );
   const { data: sites } = useSitesQuery();
-  const { data: templates } = useTemplatesQuery();
+  const { data: templates } = useTemplatesQuery(undefined, {
+    skip: !can('templates.view'),
+  });
   const { data: summary } = useWorkSummaryQuery();
   const { data, isFetching, error } = useChecksQuery({
     view,
@@ -103,6 +113,8 @@ export default function ChecksPage() {
     submittedFrom: linked.submittedFrom,
     failed: linked.failed,
     withDefects: linked.withDefects,
+    assigneeTeamId: linked.assigneeTeamId,
+    assigneeDisciplineId: linked.assigneeDisciplineId,
     page,
     pageSize,
   });
@@ -114,6 +126,8 @@ export default function ChecksPage() {
       submittedFrom: undefined,
       failed: undefined,
       withDefects: undefined,
+      assigneeTeamId: undefined,
+      assigneeDisciplineId: undefined,
       label: undefined,
     });
     setPage(1);
@@ -147,6 +161,8 @@ export default function ChecksPage() {
                       submittedFrom: linked.submittedFrom,
                       failed: linked.failed,
                       withDefects: linked.withDefects,
+                      assigneeTeamId: linked.assigneeTeamId,
+                      assigneeDisciplineId: linked.assigneeDisciplineId,
                     }).filter((entry): entry is [string, string] => !!entry[1]),
                   );
                   void downloadFile(`/checks/export?${query.toString()}`, 'checks.csv');
@@ -196,18 +212,20 @@ export default function ChecksPage() {
                 value={siteId}
                 onChange={(value) => { setSiteId(value); setPage(1); }}
               />
-              <Select
-                aria-label="Template"
-                placeholder="All templates"
-                clearable
-                searchable
-                w={230}
-                data={(templates ?? [])
-                  .filter((item) => item.purpose !== 'reception')
-                  .map((item) => ({ value: item.id, label: item.name }))}
-                value={templateId}
-                onChange={(value) => { setTemplateId(value); setPage(1); }}
-              />
+              {can('templates.view') && (
+                <Select
+                  aria-label="Template"
+                  placeholder="All templates"
+                  clearable
+                  searchable
+                  w={230}
+                  data={(templates ?? [])
+                    .filter((item) => item.purpose !== 'reception')
+                    .map((item) => ({ value: item.id, label: item.name }))}
+                  value={templateId}
+                  onChange={(value) => { setTemplateId(value); setPage(1); }}
+                />
+              )}
               <Select
                 aria-label="Status"
                 placeholder="Any status"

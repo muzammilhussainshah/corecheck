@@ -5,6 +5,7 @@ import {
   Box,
   Card,
   Group,
+  SegmentedControl,
   SimpleGrid,
   Stack,
   Table,
@@ -12,15 +13,20 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core';
-import {
-  IconAlertTriangle,
-  IconClockExclamation,
-} from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   auditActionLabel,
+  DASHBOARD_SECTION_LABELS,
+  type DashboardFigure,
+  dashboardFigures,
+  type DashboardSection,
+  type DashboardSummary,
+  type DashboardWorkload,
+  RESTRICTION_REASON_LABELS,
   TEMPLATE_PURPOSE_LABELS,
+  workloadFigures,
 } from '@corecheck/shared';
 import { COLORS, formatDateTime, Pill } from '@corecheck/ui';
 import { useDashboardQuery } from '../../lib/api';
@@ -32,13 +38,8 @@ function Figure({
   value,
   href,
   alert,
-}: {
-  label: ReactNode;
-  value: number;
-  href: string;
-  /** Needs attention: an icon and bold text, never colour alone (DSH-AC-04). */
-  alert?: boolean;
-}) {
+}: DashboardFigure) {
+  // Needs attention: an icon and bold text, never colour alone (DSH-AC-04).
   const flagged = alert && value > 0;
   return (
     <UnstyledButton
@@ -53,7 +54,12 @@ function Figure({
       }}
     >
       <Group gap={6} wrap="nowrap">
-        {flagged && <IconAlertTriangle size={16} color="var(--mantine-color-red-7)" aria-hidden />}
+        {flagged && <IconAlertTriangle
+            size={16}
+            color="var(--mantine-color-red-7)"
+            aria-hidden
+            style={{ flexShrink: 0 }}
+          />}
         <Text size="sm" c={COLORS.muted} fw={500}>
           {label}
         </Text>
@@ -65,23 +71,136 @@ function Figure({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card withBorder shadow="xs">
-      <Title order={3} fz={18} c={COLORS.title} mb="md">
-        {title}
-      </Title>
+      <Group justify="space-between" mb="md">
+        <Title order={3} fz={18} c={COLORS.title}>
+          {title}
+        </Title>
+        {actions}
+      </Group>
       {children}
     </Card>
   );
 }
 
+const WORKLOAD_LABELS: Record<DashboardWorkload['kind'], string> = {
+  site: 'Sites',
+  team: 'Teams',
+  discipline: 'Disciplines',
+};
+
+/** Check work side by side, each number opening its checks (FRD 6.2). */
+function Workload({ data }: { data: DashboardSummary }) {
+  const kinds = (['site', 'team', 'discipline'] as const).filter((kind) =>
+    data.workload.some((row) => row.kind === kind),
+  );
+  const [chosen, setChosen] = useState<DashboardWorkload['kind']>('site');
+  const { can } = useSession();
+  const kind = kinds.includes(chosen) ? chosen : kinds[0];
+  if (!kind) return null;
+  const rows = data.workload
+    .filter((row) => row.kind === kind)
+    .map((row) => ({ row, figures: workloadFigures(row, data.period) }));
+  return (
+    <Section
+      title="Check workload"
+      actions={
+        <Group gap="sm">
+          {can('reports.view') && (
+            <Anchor component={Link} href="/reports/check-compliance" size="sm">
+              Check Compliance report
+            </Anchor>
+          )}
+          {kinds.length > 1 && (
+            <SegmentedControl
+              size="xs"
+              aria-label="Show workload by"
+              data={kinds.map((value) => ({
+                value,
+                label: WORKLOAD_LABELS[value],
+              }))}
+              value={kind}
+              onChange={(value) => setChosen(value as DashboardWorkload['kind'])}
+            />
+          )}
+        </Group>
+      }
+    >
+      <Table.ScrollContainer minWidth={480}>
+        <Table verticalSpacing={6}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{WORKLOAD_LABELS[kind]}</Table.Th>
+              {rows[0]!.figures.map((figure) => (
+                <Table.Th key={figure.label}>{figure.label}</Table.Th>
+              ))}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map(({ row, figures }) => (
+              <Table.Tr key={row.id}>
+                <Table.Td>
+                  <Text size="sm" fw={600}>
+                    {row.name}
+                  </Text>
+                </Table.Td>
+                {figures.map((figure) => {
+                  const flagged = figure.alert && figure.value > 0;
+                  return (
+                    <Table.Td key={figure.label}>
+                      <Anchor
+                        component={Link}
+                        href={figure.href}
+                        size="sm"
+                        fw={flagged ? 700 : 500}
+                        c={flagged ? 'red.8' : undefined}
+                        aria-label={`${row.name}, ${figure.label}: ${figure.value}`}
+                      >
+                        {flagged && (
+                          <IconAlertTriangle
+                            size={14}
+                            aria-hidden
+                            style={{ verticalAlign: '-2px', marginRight: 4 }}
+                          />
+                        )}
+                        {figure.value}
+                      </Anchor>
+                    </Table.Td>
+                  );
+                })}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Section>
+  );
+}
+
 /**
- * The work part of the dashboard (FRD 6): plant awaiting reception or
- * review, plant Online/Offline, due and overdue checks, checks needing
- * attention, open Defects by severity, document exceptions, recently
- * completed checks and recent plant status changes, all within the user's
- * scope and opening their lists already filtered.
+ * What comes first (FRD 6.2). People who do checks start with their own
+ * work; those who review and manage start with what needs a decision.
+ */
+const ORDER: Record<'personal' | 'managing', DashboardSection[]> = {
+  personal: ['mine', 'due', 'defects', 'plant', 'plantData', 'documents', 'attention', 'system'],
+  managing: ['due', 'attention', 'plantData', 'plant', 'defects', 'documents', 'mine', 'system'],
+};
+
+/**
+ * The work part of the dashboard (FRD 6): the figures of dashboardFigures()
+ * in the order that suits the user, check workload for those who manage it,
+ * recently completed checks and recent plant status changes, all within the
+ * user's scope.
  */
 export function WorkDashboard() {
   const { me, canAny } = useSession();
@@ -90,116 +209,51 @@ export function WorkDashboard() {
   });
   if (!data || !me) return null;
   const tz = me.organisation.timeZone;
-  const { period, checks, plant, defects, documents } = data;
-  const due = (from: string, to: string, label: string) =>
-    `/checks?view=due&dueFrom=${from}&dueTo=${to}&label=${encodeURIComponent(label)}`;
-  const recent = (extra: string, label: string) =>
-    `/checks?view=all&submittedFrom=${period.recentFrom}&${extra}&label=${encodeURIComponent(label)}`;
+  const { checks, plant } = data;
+  const figures = dashboardFigures(data);
+  const sections = ORDER[data.personal ? 'personal' : 'managing']
+    .map((section) => ({
+      section,
+      items: figures.filter((figure) => figure.section === section),
+    }))
+    .filter(({ items }) => items.length > 0);
   return (
     <Stack gap="lg">
-      {checks && (
-        <SimpleGrid cols={{ base: 1, lg: 2 }}>
-          <Section title="Due checks">
-            <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-              <Figure label="Due today" value={checks.dueToday} href={due(period.today, period.today, 'Due today')} />
-              <Figure label="Due this week" value={checks.dueThisWeek} href={due(period.today, period.weekEnd, 'Due this week')} />
-              <Figure label="Due this month" value={checks.dueThisMonth} href={due(period.today, period.monthEnd, 'Due this month')} />
-              <Figure
-                label={
-                  <Group gap={4} component="span">
-                    <IconClockExclamation size={14} aria-hidden /> Overdue
-                  </Group>
-                }
-                value={checks.overdue}
-                href="/checks?view=overdue"
-                alert
-              />
-              <Figure label="My work" value={checks.mine} href="/checks?view=mine" />
+      <SimpleGrid cols={{ base: 1, lg: 2 }}>
+        {sections.map(({ section, items }) => (
+          <Section key={section} title={DASHBOARD_SECTION_LABELS[section]}>
+            <SimpleGrid
+              cols={{ base: 2, sm: Math.min(items.length, 4) }}
+              spacing="sm"
+            >
+              {items.map((figure) => (
+                <Figure key={figure.label} {...figure} />
+              ))}
             </SimpleGrid>
           </Section>
-          <Section title="Needs attention">
-            <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-              <Figure label="Awaiting review" value={checks.awaitingReview} href="/checks?view=review" />
-              <Figure
-                label="Failed checks (7 days)"
-                value={checks.failedRecently}
-                href={recent('failed=true', 'Failed in the last 7 days')}
-                alert
-              />
-              <Figure
-                label="Raised Defects (7 days)"
-                value={checks.raisedDefectsRecently}
-                href={recent('withDefects=true', 'Raised Defects in the last 7 days')}
-                alert
-              />
-              {plant && (
-                <>
-                  <Figure label="Pending Reception" value={plant.pendingReception} href="/plant?status=pending_reception" />
-                  <Figure label="Reception awaiting approval" value={plant.awaitingApproval} href="/plant?status=awaiting_approval" />
-                </>
-              )}
-            </SimpleGrid>
-          </Section>
-        </SimpleGrid>
-      )}
-      <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }}>
-        {plant && (
-          <Section title="Plant">
-            <SimpleGrid cols={2} spacing="sm">
-              <Figure label="Approved/Online" value={plant.online} href="/plant?status=approved" />
-              <Figure label="Restricted/Offline" value={plant.offline} href="/plant?status=restricted" alert />
-            </SimpleGrid>
-          </Section>
-        )}
-        {defects && (
-          <Section title="Open Defects">
-            <SimpleGrid cols={3} spacing="sm">
-              <Figure
-                label={
-                  <Group gap={4} component="span">
-                    <IconAlertTriangle size={14} aria-hidden /> Critical
-                  </Group>
-                }
-                value={defects.critical}
-                href="/defects?status=active&severity=critical"
-                alert
-              />
-              <Figure label="Major" value={defects.major} href="/defects?status=active&severity=major" />
-              <Figure label="Minor" value={defects.minor} href="/defects?status=active&severity=minor" />
-            </SimpleGrid>
-            {defects.assignedToMe > 0 && (
-              <Anchor component={Link} href="/defects?mine=true" size="sm" mt="sm" display="block">
-                {defects.assignedToMe} assigned to you
-              </Anchor>
-            )}
-          </Section>
-        )}
-        {documents && (
-          <Section title="Mandatory documents">
-            <SimpleGrid cols={3} spacing="sm">
-              <Figure label="Plant not valid" value={documents.plantNotValid} href="/plant?compliance=non_compliant" alert />
-              <Figure label="Expired" value={documents.expired} href="/documents?state=expired" alert />
-              <Figure label="Expiring soon" value={documents.approachingExpiry} href="/documents?state=approaching_expiry" />
-            </SimpleGrid>
-          </Section>
-        )}
+        ))}
       </SimpleGrid>
+      <Workload data={data} />
       <SimpleGrid cols={{ base: 1, lg: 2 }}>
         {checks && (
-          <Section title="Recently completed checks">
+          <Section
+            title={
+              data.personal ? 'Checks you completed' : 'Recently completed checks'
+            }
+          >
             {data.recentlyCompleted.length === 0 ? (
               <Text size="sm" c="dimmed">
                 No completed checks yet.
               </Text>
             ) : (
-              <Table.ScrollContainer minWidth={600}>
+              <Table.ScrollContainer minWidth={420}>
                 <Table verticalSpacing={6}>
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>Plant</Table.Th>
                       <Table.Th>Check</Table.Th>
-                      <Table.Th>Completed</Table.Th>
                       <Table.Th>Result</Table.Th>
+                      <Table.Th>Completed</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -218,18 +272,18 @@ export function WorkDashboard() {
                             {TEMPLATE_PURPOSE_LABELS[item.purpose]}
                           </Text>
                         </Table.Td>
-                        <Table.Td>
-                          <Text size="sm">{item.completedBy}</Text>
-                          <Text size="xs" c="dimmed">
-                            {formatDateTime(item.completedAt, tz)}
-                          </Text>
-                        </Table.Td>
                         <Table.Td style={{ whiteSpace: 'nowrap' }}>
                           {item.failures > 0 ? (
                             <Pill tone="danger">Failed ({item.failures})</Pill>
                           ) : (
                             <Pill tone="success">Passed</Pill>
                           )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm">{item.completedBy}</Text>
+                          <Text size="xs" c="dimmed">
+                            {formatDateTime(item.completedAt, tz)}
+                          </Text>
                         </Table.Td>
                       </Table.Tr>
                     ))}
@@ -256,6 +310,11 @@ export function WorkDashboard() {
                       <Text size="sm" fw={500}>
                         {auditActionLabel(change.action)}
                       </Text>
+                      {change.restrictionReason && (
+                        <Pill tone="neutral">
+                          {RESTRICTION_REASON_LABELS[change.restrictionReason]}
+                        </Pill>
+                      )}
                     </Group>
                     <Text size="xs" c="dimmed" lineClamp={2}>
                       {formatDateTime(change.at, tz)}

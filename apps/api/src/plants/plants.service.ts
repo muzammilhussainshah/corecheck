@@ -24,6 +24,7 @@ import {
 } from '@corecheck/shared';
 import { listAuditEvents } from '../audit/audit-query.js';
 import { AuditService, userActor } from '../audit/audit.service.js';
+import { PLANT_ATTENTION_SQL } from './plant-attention.js';
 import { PlantStatusEvents } from './plant-status-events.js';
 import { type CustomerAuth, fullName } from '../auth/auth-context.js';
 import { Clock } from '../common/clock.js';
@@ -759,6 +760,7 @@ export class PlantsService {
       where.push(`p.ownership = ${params.add(query.ownership)}`);
     if (query.compliance)
       where.push(`(${COMPLIANCE_SQL}) = ${params.add(query.compliance)}`);
+    if (query.attention) where.push(PLANT_ATTENTION_SQL[query.attention]);
     return where.join(' and ');
   }
 

@@ -515,3 +515,21 @@ Migration `1761700000000-checks-and-defects.ts`.
 - **Volume.** On a development PC with 50,000 checks, 16,600 Defects and 70,000
   audit entries, first pages took 0.5 s or less, except the maintenance history
   at 1.4 s (53,000 rows).
+
+### Dashboard (FRD 6)
+
+- **Figures and links in one place.** `dashboardFigures()` in
+  `packages/shared/src/dashboard.ts` gives each figure its value and list. The
+  link's query is the list API's own, so `dashboard.int-spec.ts` follows every
+  one as every role and compares totals (DSH-AC-01).
+- **One page, ordered by permission (FRD 6.2).** Someone who performs checks
+  but does not review them sees their own work first, and what they completed.
+  Everyone else sees check workload by site, team and discipline. Custom roles
+  fall on one side or the other by the same rule.
+- **Workload** lists the ten busiest of each kind: the user's own teams and
+  disciplines, or every one with work at their sites when they are in none.
+- **Plant data.** Missing information, possible duplicates and missing
+  documents are filters of the Plant Register (`plant-attention.ts`). A
+  duplicate counts only against plant that is not archived, so archiving one
+  settles it. Plant is not assigned to people, so "assigned plant" is the plant
+  at the user's sites.

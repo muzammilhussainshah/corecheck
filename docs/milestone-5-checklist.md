@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Scope: [ITDR](ITDR.md) Milestone 5 (Weeks 11–12; Web, iOS, Android, Internal Admin Portal, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 5.2, 6, 18, 19, 20, 22, 23, 24, 25, 28 se.
 
-**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports ban gayin; agla: Phase 2 dashboard ki kami. `[x]` wale items pichle milestones mein ban chuke hain.
+**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard ban gaya; agla: Phase 3 user import. `[x]` wale items pichle milestones mein ban chuke hain.
 
 > `[x]` = code mein maujood. M5 acceptance mein yeh bhi dobara test honge. `(kuch bana)` = hissa maujood hai, baqi kami sath likhi hai.
 
@@ -100,15 +100,15 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 - [x] Online / Restricted totals (DSH-002)
 - [x] Awaiting review, failed aur Defect raise karne wale checks (DSH-009)
 - [x] Cards se filter lagi hui list khulti hai (DSH-011); site scope aur org time zone (DSH-AC-02/03)
-- [ ] DSH-001 — (kuch bana) pending aur awaiting approval maujood; incomplete mandatory information wale plant baqi
-- [ ] DSH-007 — (kuch bana) expired aur expiring maujood; Missing alag figure baqi (abhi "Plant not valid" mein shamil)
-- [ ] DSH-008 — (kuch bana) restricted, approved, returned, override maujood; quarantined aur off-hired baqi
-- [ ] DSH-010 — possible duplicates aur missing information
-- [ ] Role ke hisab se dashboard (6.2): abhi sab ko ek jaisa layout permission ke hisab se milta hai; Operative/Technician ka apna kaam, Supervisor ki team/discipline, Manager ki site performance
-- [ ] DSH-AC-01 ka automated test: har card = list ka total, har role ke liye (2026-12-29 ko demo data par haath se: 5 roles × 18 cards, 90/90 barabar)
-- [ ] "Recently completed checks" mein Result column aam laptop width par chhupa hai (scroll karna parta hai); DSH-005 ke liye nazar aana chahiye
-- [ ] Kaam ke cards upar; role/sites/seats cards chhote, Manage shortcuts neeche
-- [ ] DSH-012: drill-down filters list par badalna/hatana, sab cards par jaanch
+- [x] DSH-001 — pending, awaiting approval aur incomplete mandatory information wale plant
+- [x] DSH-007 — Missing (kitne plant par), expired aur expiring alag alag
+- [x] DSH-008 — status changes mein Quarantined / Not in Use / Off-hired bhi likha aata hai
+- [x] DSH-010 — possible duplicates aur missing information
+- [x] Role ke hisab se dashboard (6.2): Operative/Technician ka apna kaam pehle; Supervisor, Manager aur Admin ko sites/teams/disciplines ka check workload; notification delivery ki nakamiyan
+- [x] DSH-AC-01 ka automated test (`dashboard.int-spec.ts`): har card = list ka total, 5 roles aur custom Viewer (pehle 2026-12-29 ko demo data par haath se: 5 roles × 18 cards, 90/90 barabar)
+- [x] "Recently completed checks" ka Result column ab scroll ke baghair nazar aata hai
+- [x] Kaam ke cards upar; role/sites/seats cards chhote, Manage shortcuts neeche
+- [ ] DSH-012: (kuch bana) har card ki list par filter nazar aata hai aur hata sakte hain; har card par badalne/hatane ka browser test baqi
 
 ## Phase 3 — Imports (FRD 19)
 

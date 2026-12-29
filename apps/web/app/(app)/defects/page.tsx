@@ -43,7 +43,7 @@ export default function DefectsPage() {
   const [severity, setSeverity] = useState<DefectSeverity | null>(
     params.get('severity') as DefectSeverity | null,
   );
-  const [mine, setMine] = useState(params.get('mine') === 'true');
+  const [mine, setMine] = useState(params.get('assignedToMe') === 'true');
   const [siteId, setSiteId] = useState<string | null>(null);
   const { data: sites } = useSitesQuery();
   const [search, setSearch] = useState('');

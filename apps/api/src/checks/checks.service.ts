@@ -206,6 +206,12 @@ export class ChecksService {
     if (query.templateId)
       where.push(`v.template_id = ${params.add(query.templateId)}`);
     if (query.defectId) where.push(`c.defect_id = ${params.add(query.defectId)}`);
+    if (query.assigneeTeamId)
+      where.push(`c.assignee_team_id = ${params.add(query.assigneeTeamId)}`);
+    if (query.assigneeDisciplineId)
+      where.push(
+        `c.assignee_discipline_id = ${params.add(query.assigneeDisciplineId)}`,
+      );
     if (query.dueFrom) where.push(`c.due_on >= ${params.add(query.dueFrom)}::date`);
     if (query.dueTo) where.push(`c.due_on <= ${params.add(query.dueTo)}::date`);
     if (query.submittedFrom)

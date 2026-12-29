@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
-import type { DashboardSummary } from '@corecheck/shared';
+import type {
+  DashboardSummary,
+  DashboardWorkload,
+  RestrictionReason,
+} from '@corecheck/shared';
 import type { CustomerAuth } from '../auth/auth-context.js';
 import { SqlParams } from '../common/sql.js';
 import { TenantDb } from '../database/db-context.js';
@@ -8,10 +12,13 @@ import {
   COMPLIANCE_SQL,
   ComplianceService,
 } from '../plants/compliance.service.js';
+import { PLANT_ATTENTION_SQL } from '../plants/plant-attention.js';
 import { addDaysTo, checkRef } from './recurrence.js';
 
 /** How far back "recent" reaches on the dashboard. */
 const RECENT_DAYS = 7;
+/** Rows of each kind in the workload table. */
+const WORKLOAD_ROWS = 10;
 
 /**
  * The dashboard (FRD 6): plant awaiting reception or review and plant
@@ -48,6 +55,8 @@ export class DashboardService {
         ? 'true'
         : `p.site_id = any(${params.add([...auth.siteIds])}::uuid[])`;
 
+    const personal = has('checks.perform') && !has('checks.review');
+
     let plant: DashboardSummary['plant'] = null;
     let documents: DashboardSummary['documents'] = null;
     const statusChanges: DashboardSummary['statusChanges'] = [];
@@ -58,7 +67,9 @@ export class DashboardService {
            count(*) filter (where status = 'pending_reception')::int as "pendingReception",
            count(*) filter (where status = 'awaiting_approval')::int as "awaitingApproval",
            count(*) filter (where status = 'approved')::int as online,
-           count(*) filter (where status = 'restricted')::int as offline
+           count(*) filter (where status = 'restricted')::int as offline,
+           count(*) filter (where ${PLANT_ATTENTION_SQL.missing_information})::int as "missingInformation",
+           count(*) filter (where ${PLANT_ATTENTION_SQL.possible_duplicate})::int as "possibleDuplicates"
          from corecheck.plants p
         where p.archived_at is null and ${scope(params)}`,
         params.values,
@@ -67,7 +78,7 @@ export class DashboardService {
       const changes = new SqlParams();
       const events = (await this.db.query(
         `select e.action, e.summary, e.actor_name as "by", e.occurred_at as at,
-                p.id, p.asset_id as "assetId", p.name
+                e.after->>'restrictionReason' as "restrictionReason", p.id, p.asset_id as "assetId", p.name
            from corecheck.audit_events e
            join corecheck.plants p on p.id::text = e.entity_id
           where e.entity_type = 'plant'
@@ -80,6 +91,7 @@ export class DashboardService {
       )) as Array<{
         action: string;
         summary: string;
+        restrictionReason: RestrictionReason | null;
         by: string | null;
         at: Date;
         id: string;
@@ -91,6 +103,7 @@ export class DashboardService {
           plant: { id: event.id, assetId: event.assetId, name: event.name },
           action: event.action,
           summary: event.summary,
+          restrictionReason: event.restrictionReason,
           by: event.by,
           at: new Date(event.at).toISOString(),
         })),
@@ -101,11 +114,12 @@ export class DashboardService {
       // the Documents page's state filters, so each count opens its list.
       const plantParams = new SqlParams();
       const [plantRow] = (await this.db.query(
-        `select count(*)::int as n from corecheck.plants p
-          where p.archived_at is null and ${scope(plantParams)}
-            and (${COMPLIANCE_SQL}) = 'non_compliant'`,
+        `select count(*) filter (where (${COMPLIANCE_SQL}) = 'non_compliant')::int as "notValid",
+                count(*) filter (where ${PLANT_ATTENTION_SQL.missing_documents})::int as missing
+           from corecheck.plants p
+          where p.archived_at is null and ${scope(plantParams)}`,
         plantParams.values,
-      )) as [{ n: number }];
+      )) as [{ notValid: number; missing: number }];
       const docParams = new SqlParams();
       const [docRow] = (await this.db.query(
         `select
@@ -121,7 +135,8 @@ export class DashboardService {
         docParams.values,
       )) as [{ expired: number; approachingExpiry: number }];
       documents = {
-        plantNotValid: plantRow.n,
+        plantMissing: plantRow.missing,
+        plantNotValid: plantRow.notValid,
         expired: docRow.expired,
         approachingExpiry: docRow.approachingExpiry,
       };
@@ -129,6 +144,7 @@ export class DashboardService {
 
     let checks: DashboardSummary['checks'] = null;
     let recentlyCompleted: DashboardSummary['recentlyCompleted'] = [];
+    let workload: DashboardWorkload[] = [];
     if (has('checks.view')) {
       const params = new SqlParams();
       const where = scope(params);
@@ -143,6 +159,7 @@ export class DashboardService {
       const [row] = (await this.db.query(
         `select
            count(*) filter (where ${open} and ${mine})::int as mine,
+           count(*) filter (where ${open} and ${mine} and c.due_on < ${t})::int as "mineOverdue",
            count(*) filter (where ${open} and c.due_on = ${t})::int as "dueToday",
            count(*) filter (where ${open} and c.due_on between ${t} and ${w})::int as "dueThisWeek",
            count(*) filter (where ${open} and c.due_on between ${t} and ${mEnd})::int as "dueThisMonth",
@@ -171,6 +188,7 @@ export class DashboardService {
            join corecheck.check_templates tp on tp.id = v.template_id
            left join corecheck.users u on u.id = c.submitted_by
           where c.status = 'completed' and ${scope(recent)}
+            ${personal ? `and c.submitted_by = ${recent.add(auth.userId)}` : ''}
           order by c.completed_at desc
           limit 6`,
         recent.values,
@@ -196,6 +214,7 @@ export class DashboardService {
         completedAt: new Date(item.completedAt).toISOString(),
         failures: item.failures,
       }));
+      if (!personal) workload = await this.workload(auth, today, recentFrom);
     }
 
     let defects: DashboardSummary['defects'] = null;
@@ -216,7 +235,27 @@ export class DashboardService {
       defects = row;
     }
 
+    let deliveries: DashboardSummary['deliveries'] = null;
+    if (has('audit.view_operational')) {
+      // Scoped and dated as the notification history it opens.
+      const params = new SqlParams();
+      const [row] = (await this.db.query(
+        `select count(*) filter (where d.status = 'failed')::int as failed,
+                count(*) filter (where d.status = 'bounced')::int as bounced
+           from corecheck.notification_deliveries d
+           join corecheck.notifications n on n.id = d.notification_id
+          where d.status in ('failed', 'bounced')
+            and (d.created_at at time zone ${params.add(auth.org.timeZone)})::date >= ${params.add(recentFrom)}::date
+            ${auth.orgWideScope ? '' : `and n.site_id = any(${params.add([...auth.siteIds])}::uuid[])`}`,
+        params.values,
+      )) as [NonNullable<DashboardSummary['deliveries']>];
+      deliveries = row;
+    }
+
     return {
+      personal,
+      workload,
+      deliveries,
       period: { today, weekEnd, monthEnd, recentFrom },
       plant,
       documents,
@@ -225,5 +264,65 @@ export class DashboardService {
       defects,
       statusChanges,
     };
+  }
+
+  /**
+   * Check work by site, team and discipline (FRD 6.2): the workload a
+   * Supervisor runs and the performance a Manager compares. Each number uses
+   * the condition of the Checks view it opens.
+   */
+  private async workload(
+    auth: CustomerAuth,
+    today: string,
+    recentFrom: string,
+  ): Promise<DashboardWorkload[]> {
+    const groups = [
+      { kind: 'site', table: 'sites', on: 'g.id = p.site_id', own: [] },
+      {
+        kind: 'team',
+        table: 'teams',
+        on: 'g.id = c.assignee_team_id',
+        own: auth.teamIds,
+      },
+      {
+        kind: 'discipline',
+        table: 'disciplines',
+        on: 'g.id = c.assignee_discipline_id',
+        own: auth.disciplineIds,
+      },
+    ] as const;
+    const result: DashboardWorkload[] = [];
+    // One at a time: they share the request's database connection.
+    for (const { kind, table, on, own } of groups) {
+      const params = new SqlParams();
+      const t = `${params.add(today)}::date`;
+      const since = `(${params.add(recentFrom)}::date::timestamp at time zone ${params.add(auth.org.timeZone)})`;
+      const where = [
+        `(c.status in ('due', 'in_progress', 'returned', 'submitted')
+           or (c.status = 'completed' and c.submitted_at >= ${since}))`,
+      ];
+      if (!auth.orgWideScope) {
+        where.push(`p.site_id = any(${params.add([...auth.siteIds])}::uuid[])`);
+        if (own.length) where.push(`g.id = any(${params.add([...own])}::uuid[])`);
+      }
+      const open = `c.status in ('due', 'in_progress', 'returned')`;
+      const rows = (await this.db.query(
+        `select g.id, g.name,
+                count(*) filter (where ${open} and (c.due_on is null or c.due_on >= ${t}))::int as due,
+                count(*) filter (where ${open} and c.due_on < ${t})::int as overdue,
+                count(*) filter (where c.status = 'submitted')::int as "awaitingReview",
+                count(*) filter (where c.status = 'completed')::int as "completedRecently"
+           from corecheck.checks c
+           join corecheck.plants p on p.id = c.plant_id
+           join corecheck.${table} g on ${on}
+          where ${where.join(' and ')}
+          group by g.id, g.name
+          order by overdue desc, due desc, g.name
+          limit ${WORKLOAD_ROWS}`,
+        params.values,
+      )) as Array<Omit<DashboardWorkload, 'kind'>>;
+      result.push(...rows.map((row) => ({ kind, ...row })));
+    }
+    return result;
   }
 }

@@ -180,6 +180,20 @@ export const PLANT_COMPLIANCE_LABELS: Record<PlantComplianceState, string> = {
   not_required: 'No documents required',
 };
 
+/** Why a plant record needs attention (DSH-007, DSH-010). */
+export const PLANT_ATTENTIONS = [
+  'missing_information',
+  'possible_duplicate',
+  'missing_documents',
+] as const;
+export type PlantAttention = (typeof PLANT_ATTENTIONS)[number];
+
+export const PLANT_ATTENTION_LABELS: Record<PlantAttention, string> = {
+  missing_information: 'Missing mandatory information',
+  possible_duplicate: 'Possible duplicate',
+  missing_documents: 'Missing mandatory documents',
+};
+
 /** Largest accepted document file, in bytes (NFR-003 upload size). */
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 
