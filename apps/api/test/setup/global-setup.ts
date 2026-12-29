@@ -13,6 +13,18 @@ declare module 'vitest' {
   }
 }
 
+/**
+ * embedded-postgres registers an exit hook that ends the process with code 0
+ * on `beforeExit`, which would hide Vitest's failure code: a failing run
+ * would pass in CI. This runs before that hook and keeps the code. The
+ * server is already stopped by then (the teardown below).
+ */
+const keepFailureExitCode = () => {
+  process.prependOnceListener('beforeExit', (code) => {
+    if (code !== 0) process.exit(code);
+  });
+};
+
 const freePort = (): Promise<number> =>
   new Promise((resolve, reject) => {
     const server = createServer();
@@ -35,6 +47,7 @@ const freePort = (): Promise<number> =>
  * organisations.
  */
 export default async function setup(project: TestProject) {
+  keepFailureExitCode();
   const dataDir = await mkdtemp(join(tmpdir(), 'corecheck-test-db-'));
   const port = await freePort();
   const server = new EmbeddedPostgres({

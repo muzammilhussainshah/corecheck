@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Branch: `milestone4`. Scope: [ITDR](ITDR.md) Milestone 4 (Weeks 8–10; Web, iOS, Android, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 13, 17, 21 se.
 
-**Abhi:** M4 ka code mukammal: notification engine (in-app, email, push), mobile offline Defects, encryption, failed-sync recovery, conflicts. Baqi: client ke Brevo/Firebase accounts, iOS `pod install` + device par test, staging deploy.
+**Abhi:** M4 ka code mukammal: notification engine (in-app, email, push), mobile offline Defects, encryption, failed-sync recovery, conflicts. Brevo aur Firebase live hain, iOS build customer ko di ja chuki hai. Baqi: ek blocked email address, iOS/Android par poora offline + push journey, web Defect journey + notifications browser test, demo data, customer ki acceptance.
 
 > M3 mein jo pehle de diya gaya (Defects, in-app notifications, dashboard, CSV export) customer ke mutabiq M4/M5 ka kaam hai — M4 acceptance mein yeh dobara test honge.
 
@@ -11,7 +11,9 @@ Branch: `milestone4`. Scope: [ITDR](ITDR.md) Milestone 4 (Weeks 8–10; Web, iOS
 
 ## Faisle baqi (client se)
 
-- [ ] Brevo account + sender domain (SPF/DKIM) aur Firebase project + Apple APNs key client ke account par banenge — ITDR: client cloud services aur credentials control karta hai, third-party fees alag
+- [x] Brevo aur Firebase lag gaye: live record mein dono ki asli message IDs hain (2026-12-29 ko dekha)
+- [ ] Tasdeeq: Brevo sender domain par SPF/DKIM, Firebase mein Apple APNs key, aur accounts client ke naam par (ITDR)
+- [ ] Brevo ne 2026-12-19 ko kam az kam ek address block kiya ("unsubscribed user"); us ke baad 4 emails nahi gayin. Asli user ho to Brevo ki list aur CoreCheck ki `email_suppressions` dono se hatana
 - [ ] Interpretations: Appendix B plant types (khali = sab), DFW-011 Supervisor reopen (abhi Appendix C: sirf Manager/Admin)
 
 **FRD/ITDR se tay (poochhne ki zaroorat nahi):**
@@ -97,11 +99,13 @@ Milestone 4 mein:
 
 - [x] Tenant isolation: naye tables par RLS aur cross-org refusal (`notifications.int-spec.ts`, `mobile-defects.int-spec.ts`)
 - [ ] Browser test: overdue → email fake outbox → link se check; mandatory rule; delivery history
-- [ ] Mobile: iOS + Android release candidate (version 1.4.0), offline + push journey
+- [x] Mobile: app version 1.4.1 (git); iOS build customer ko di gayi (user ne bataya)
+- [ ] Dono builds par offline + push journey ki tasdeeq
 - [ ] Demo data: notification rules, preferences
 - [x] Design doc: Milestone 4 design + acceptance evidence (sections 18–20); section 6/9/17 ke "M4" items band
-- [ ] Lint, typecheck, saare tests pass
-- [ ] Staging par deploy + `db:migrate` (M2/M3 se bhi pending) + Brevo/Firebase secrets (`docs/environments.md` mein likha hai)
+- [x] Lint, typecheck, saare unit/integration tests pass (2026-12-29: API 286, mobile 23, shared 36; mobile lint par 1 warning). Browser tests is mein shamil nahi
+- [x] Hosted API par Brevo webhook secret set, aur database mein M4 ki notification tables maujood (2026-12-29)
+- [ ] Hosted web/admin par aakhri version ki jaanch (M2/M3 ke staging items bhi)
 
 ---
 
@@ -116,7 +120,7 @@ Milestone 4 mein:
 - [x] Baad ki offline submission pehli accepted submission ko overwrite nahi karti (M3: `mobile-checks.int-spec.ts`)
 - [x] Device reconnect par revoked access enforce (checks, Defects, local data wipe)
 - [x] Failed evidence upload inspection khoye baghair retry ho sakta hai (mobile `sync.test.ts`)
-- [x] Zaroori email, in-app aur push notifications deliver hoti hain (`notifications.int-spec.ts`; live sending client ke Brevo/Firebase par)
+- [x] Zaroori email, in-app aur push notifications deliver hoti hain (`notifications.int-spec.ts`; live: Brevo ne 6 emails aur Firebase ne 2 push accept kiye, 2026-12-29 tak)
 
 ---
 
@@ -126,3 +130,4 @@ Milestone 4 mein:
 - ITDR (`docs/ITDR.md`) aur FRD (`docs/CoreCheck-FRD-v1.0.docx`) repo mein save kiye; plan ITDR M4 se milaya. Reports, production hardening aur store release M5 mein gaye.
 - M4 code: notification engine + Brevo/FCM, web settings/preferences/history, mobile offline Defects, SQLCipher, failed-sync recovery, conflicts, Alerts tab, push. API 285 tests, mobile 21 tests.
 - Cross-check (ITDR + FRD 13/17/21): fixes — in-app list current access par (NTF-006/MOB-008); read-only/suspended org ya PIN change par mobile queue drop nahi hoti; submitted check mobile par read-only dekhna (MOB-007); Defect screen par failure aur repair photos + mandatory hints (MOB-002, DFW-003). API 285, mobile 22 tests.
+- 2026-12-29: status update — Brevo/Firebase live record se tasdeeq, saare unit/integration tests pass. Agla: [Milestone 5](milestone-5-checklist.md).

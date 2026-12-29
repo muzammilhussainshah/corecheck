@@ -20,7 +20,7 @@
     "@mantine/notifications": "^9.7.2",
     "@reduxjs/toolkit": "^2.13.0",
     "@tabler/icons-react": "^3.0.0",
-    "axios": "^1.13.0",
+    "axios": "^1.22.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

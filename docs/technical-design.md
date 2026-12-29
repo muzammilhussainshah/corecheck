@@ -120,6 +120,16 @@ Supabase Storage. Error monitoring: Sentry (to be added with production).
   screen.
 - IP rate limit trusts `X-Forwarded-For` behind the proxy; account lockout
   is the primary brute-force control.
+- Dependency advisories left open (reviewed 2026-12-29; the only fix npm
+  offers is an old major version). None is reachable from CoreCheck code:
+  - `unzipper`, `uuid` (through `exceljs`): `unzipper` is loaded only for the
+    streaming workbook reader, which is not used, and `uuid` is called
+    without the affected buffer argument.
+  - `@grpc/grpc-js` (through React Native Firebase > `firebase` >
+    Firestore): the app uses only native messaging, not Firestore.
+  - `domutils`, `css-what`, `css-select` (through `react-native-svg`): used
+    only for CSS in SVG files; the app draws fixed icon paths.
+  Recheck before release and whenever those packages publish an update.
 
 ## 10. Milestone 1 acceptance evidence
 
