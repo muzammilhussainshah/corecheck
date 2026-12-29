@@ -1,8 +1,8 @@
 'use client';
 
-import { Card, SimpleGrid, Text, Title } from '@mantine/core';
+import { Card, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import Link from 'next/link';
-import { type ApiError, REPORTS } from '@corecheck/shared';
+import { type ApiError, REPORT_GROUPS, REPORTS } from '@corecheck/shared';
 import { COLORS, EmptyState, ErrorAlert, PageLoader } from '@corecheck/ui';
 import { AppPageHeader } from '../../../components/AppPageHeader';
 import { useReportCatalogueQuery } from '../../../lib/api';
@@ -26,24 +26,38 @@ export default function ReportsPage() {
           message="Your role does not include the records these reports are made of."
         />
       ) : (
-        <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }}>
-          {data.map((key) => (
-            <Card
-              key={key}
-              component={Link}
-              href={`/reports/${key}`}
-              withBorder
-              shadow="xs"
-            >
-              <Title order={2} fz={18} c={COLORS.title}>
-                {REPORTS[key].name}
-              </Title>
-              <Text size="sm" c={COLORS.muted} mt={6}>
-                {REPORTS[key].description}
-              </Text>
-            </Card>
-          ))}
-        </SimpleGrid>
+        <Stack gap="xl">
+          {REPORT_GROUPS.map((group) => ({
+            group,
+            keys: data.filter((key) => REPORTS[key].group === group),
+          }))
+            .filter(({ keys }) => keys.length > 0)
+            .map(({ group, keys }) => (
+              <section key={group} aria-label={`${group} reports`}>
+                <Title order={2} fz={18} mb="sm" c={COLORS.title}>
+                  {group}
+                </Title>
+                <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }}>
+                  {keys.map((key) => (
+                    <Card
+                      key={key}
+                      component={Link}
+                      href={`/reports/${key}`}
+                      withBorder
+                      shadow="xs"
+                    >
+                      <Title order={3} fz={16} c={COLORS.title}>
+                        {REPORTS[key].name}
+                      </Title>
+                      <Text size="sm" c={COLORS.muted} mt={6}>
+                        {REPORTS[key].description}
+                      </Text>
+                    </Card>
+                  ))}
+                </SimpleGrid>
+              </section>
+            ))}
+        </Stack>
       )}
     </>
   );

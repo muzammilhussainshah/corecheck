@@ -16,7 +16,7 @@ export interface ReportDocument {
   name: string;
   /** Who, when and which filters (RPT-006), as label and value. */
   about: Array<[label: string, value: string]>;
-  columns: Array<{ label: string; width: number }>;
+  columns: Array<{ label: string; width: number; number: boolean }>;
   rows: string[][];
 }
 
@@ -67,8 +67,10 @@ const xlsx = async (report: ReportDocument): Promise<Buffer> => {
   sheet.columns = longest.map((length) => ({
     width: Math.min(Math.max(length + 2, 12), 50),
   }));
-  const add = (cells: string[], bold = false) => {
-    const row = sheet.addRow(cells.map(safeCell));
+  const add = (cells: Array<string | number>, bold = false) => {
+    const row = sheet.addRow(
+      cells.map((cell) => (typeof cell === 'number' ? cell : safeCell(cell))),
+    );
     if (bold) row.font = { bold: true };
     row.commit();
   };
@@ -79,7 +81,13 @@ const xlsx = async (report: ReportDocument): Promise<Buffer> => {
     report.columns.map((column) => column.label),
     true,
   );
-  await eachRow(report.rows, (row) => add(row));
+  await eachRow(report.rows, (row) =>
+    add(
+      row.map((cell, index) =>
+        report.columns[index]!.number && cell !== '' ? Number(cell) : cell,
+      ),
+    ),
+  );
   sheet.autoFilter = {
     from: { row: headerRow, column: 1 },
     to: { row: headerRow, column: report.columns.length },

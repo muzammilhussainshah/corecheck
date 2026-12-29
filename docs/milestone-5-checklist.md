@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Scope: [ITDR](ITDR.md) Milestone 5 (Weeks 11–12; Web, iOS, Android, Internal Admin Portal, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 5.2, 6, 18, 19, 20, 22, 23, 24, 25, 28 se.
 
-**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); agla: report engine. `[x]` wale items pichle milestones mein ban chuke hain.
+**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports ban gayin; agla: Phase 2 dashboard ki kami. `[x]` wale items pichle milestones mein ban chuke hain.
 
 > `[x]` = code mein maujood. M5 acceptance mein yeh bhi dobara test honge. `(kuch bana)` = hissa maujood hai, baqi kami sath likhi hai.
 
@@ -62,7 +62,7 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 - [x] Report catalogue page: sirf ijazat wali reports
 - [x] Reports API: permission + site scope server par (RPT-002); bina permission direct URL par access denied (RPT-AC-03)
 - [ ] Team / discipline scope reports par (RPT-002) — abhi scope lists aur dashboard jaisa hai: user ki sites
-- [ ] (kuch bana) Combinable filters (RPT-003) — in teen reports ke filters bane; document aur reception wale filters apni reports ke sath: date range, site, area, plant, type, category, make/model, owner, ownership, plant status, template, check status, result, assignee, discipline, Defect status/severity, document type/status, reception status, completed by, Asset ID, Plant Number, Serial
+- [x] Combinable filters (RPT-003), har report par us ke kaam wale: date range, site, area, plant, type, category, make/model, owner, ownership, plant status, template, check status, result, assignee, discipline, Defect status/severity, document type/status, reception status, completed by, Asset ID, Plant Number, Serial
 - [x] Report row se asli record kholna (RPT-004)
 - [x] Ek export service: Excel, CSV aur PDF (RPT-005)
 - [x] Har export par report ka naam, filters, waqt aur user (RPT-006); export audit mein
@@ -71,21 +71,21 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 **16 standard reports (FRD 18.1)**
 
 - [x] Plant Register
-- [ ] Plant Reception Report
+- [x] Plant Reception Report
 - [x] Check History
-- [ ] Due Checks
-- [ ] Overdue Checks
-- [ ] Check Compliance
-- [ ] Completed Checks
-- [ ] Failed Checks
+- [x] Due Checks
+- [x] Overdue Checks
+- [x] Check Compliance
+- [x] Completed Checks
+- [x] Failed Checks
 - [x] Defect Register
-- [ ] Open Defects
-- [ ] Closed Defects
-- [ ] Plant Status Report
-- [ ] Document and Certificate Register
-- [ ] Expiring Documents
-- [ ] Missing Documents
-- [ ] Plant Maintenance and Check History
+- [x] Open Defects
+- [x] Closed Defects
+- [x] Plant Status Report
+- [x] Document and Certificate Register
+- [x] Expiring Documents
+- [x] Missing Documents
+- [x] Plant Maintenance and Check History
 
 **Pehle se bana**
 

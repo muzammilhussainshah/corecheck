@@ -161,6 +161,10 @@ describe('Reports and exports (FRD 18)', () => {
       result: 'failed',
       severity: 'critical',
       defectStatus: 'active',
+      receptionStatus: 'not_started',
+      activity: 'defect',
+      documentState: 'expired',
+      purpose: 'technical',
       plant: 'x',
       assetId: 'x',
       plantNumber: 'x',
@@ -244,7 +248,11 @@ describe('Reports and exports (FRD 18)', () => {
       siteIds: [siteA],
     });
     // Only reports on records the role may see, and no exports.
-    expect((await client.get('/reports').expect(200)).body).toEqual(['plant-register']);
+    expect((await client.get('/reports').expect(200)).body).toEqual([
+      'plant-register',
+      'plant-reception',
+      'plant-status',
+    ]);
     await client.get('/reports/defect-register').expect(403);
     await client.get('/reports/plant-register/export').expect(403);
   });

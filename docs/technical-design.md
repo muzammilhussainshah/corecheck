@@ -501,3 +501,17 @@ Migration `1761700000000-checks-and-defects.ts`.
   0.1 s after). Not measured on Render, whose CPU is slower.
 - **Audit.** Each export is recorded as `report.exported` with the report,
   format, filters and row count.
+- **Same meanings as the lists and dashboard.** Due, Overdue, Failed, expiring
+  and missing use the conditions the Checks list, Documents page and dashboard
+  use; `reports-standard.int-spec.ts` compares the counts.
+- **Check Compliance** counts checks per site and template. Its period is that
+  of Check History (date submitted, or due when not submitted), so a row opens
+  exactly the checks it counts. Completion rate = completed / (completed +
+  awaiting review + rejected + overdue): scheduled, cancelled and not yet
+  overdue checks are left out. Failure rate = failed / submitted.
+- **Status and maintenance history** read the audit history, which cannot be
+  changed, plus the plant's own registration date (imported plant has no audit
+  entry of its own). Operational checks are left to Check History.
+- **Volume.** On a development PC with 50,000 checks, 16,600 Defects and 70,000
+  audit entries, first pages took 0.5 s or less, except the maintenance history
+  at 1.4 s (53,000 rows).

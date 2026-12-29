@@ -37,11 +37,19 @@ const FORMATS: Array<{ format: ReportFormat; label: string }> = [
   { format: 'pdf', label: 'PDF (.pdf)' },
 ];
 
-const RECORD_PATHS: Record<ReportRow['record']['kind'], string> = {
-  plant: '/plant',
-  check: '/checks',
-  defect: '/defects',
-};
+const RECORD_PATHS: Record<ReportRow['record']['kind'], (id: string) => string> =
+  {
+    plant: (id) => `/plant/${id}`,
+    plant_reception: (id) => `/plant/${id}?tab=reception`,
+    plant_documents: (id) => `/plant/${id}?tab=documents`,
+    plant_history: (id) => `/plant/${id}?tab=history`,
+    check: (id) => `/checks/${id}`,
+    defect: (id) => `/defects/${id}`,
+    check_group: (id) => {
+      const [siteId, templateId] = id.split(':') as [string, string];
+      return `/reports/check-history?${new URLSearchParams({ siteId, templateId }).toString()}`;
+    },
+  };
 
 const setOnly = (filters: ReportFilterValues): Record<string, string> =>
   Object.fromEntries(
@@ -89,9 +97,11 @@ export default function ReportPage() {
 
   const choicesOf = (filter: ReportFilterKey): readonly ReportOption[] => {
     const definition = REPORT_FILTERS[filter];
-    return definition.kind === 'choice'
-      ? definition.choices
-      : (options?.[filter] ?? []);
+    if (definition.kind !== 'choice') return options?.[filter] ?? [];
+    const only = report.only?.[filter];
+    return only
+      ? definition.choices.filter((item) => only.includes(item.value))
+      : definition.choices;
   };
   const shown = (filter: ReportFilterKey): string => {
     const value = filters[filter]!;
@@ -133,8 +143,15 @@ export default function ReportPage() {
     setExporting(false);
   };
 
-  const open = (row: ReportRow) =>
-    router.push(`${RECORD_PATHS[row.record.kind]}/${row.record.id}`);
+  const open = ({ record }: ReportRow) => {
+    const path = RECORD_PATHS[record.kind](record.id);
+    if (record.kind !== 'check_group') return router.push(path);
+    // A count opens the checks it counted, so it keeps the other filters.
+    const kept = new URLSearchParams(setOnly(filters));
+    const [base, own] = path.split('?') as [string, string];
+    for (const [name, value] of new URLSearchParams(own)) kept.set(name, value);
+    router.push(`${base}?${kept.toString()}`);
+  };
 
   const columns: Column<ReportRow>[] = (data?.columns ?? []).map(
     (header, index) => ({
@@ -234,7 +251,7 @@ export default function ReportPage() {
           <DataTable
             columns={columns}
             rows={data?.items}
-            rowKey={(row) => row.record.id}
+            rowKey={(row) => row.id}
             loading={isFetching}
             onRowClick={open}
             pagination={
