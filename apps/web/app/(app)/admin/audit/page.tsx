@@ -1,23 +1,33 @@
 'use client';
 
 import {
+  Anchor,
   Badge,
   Button,
   Code,
   Group,
+  Menu,
   Modal,
+  SegmentedControl,
   Select,
   Stack,
   Text,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
-import { IconCalendar } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconChevronDown,
+  IconDownload,
+} from '@tabler/icons-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   type ApiError,
   AUDIT_CATEGORIES,
+  AUDIT_VIEWS,
   type AuditEvent,
+  type AuditView,
   auditActionLabel,
 } from '@corecheck/shared';
 import {
@@ -34,6 +44,7 @@ import {
 } from '@corecheck/ui';
 import { AppPageHeader } from '../../../../components/AppPageHeader';
 import { useAuditEventsQuery } from '../../../../lib/api';
+import { downloadFile } from '../../../../lib/download';
 import { useSession } from '../../../../lib/session';
 
 interface AuditFilters {
@@ -42,13 +53,36 @@ interface AuditFilters {
   to: string;
 }
 const NO_FILTERS: AuditFilters = { category: null, from: '', to: '' };
-const CUSTOMER_CATEGORIES = AUDIT_CATEGORIES.filter(
-  (c) => !['organisation', 'staff'].includes(c.key),
-);
 
-/** The organisation's security history: sign-ins, PINs, users, roles and structure (SEC-004, ROL-006). */
+const VIEWS: Record<AuditView, { label: string; description: string }> = {
+  security: {
+    label: 'Security and settings',
+    description: 'Sign-ins, PINs, users, roles, structure and settings.',
+  },
+  operational: {
+    label: 'Operational',
+    description: 'Work on plant, documents, checks and Defects.',
+  },
+};
+
+/** Where the record an entry is about can be opened. */
+const RECORDS: Record<string, { label: string; path: string }> = {
+  plant: { label: 'Open plant', path: '/plant' },
+  check: { label: 'Open check', path: '/checks' },
+  defect: { label: 'Open Defect', path: '/defects' },
+};
+
+/**
+ * The organisation's audit history (AUD-001..003): security for an Admin, and
+ * operational work within their sites for a Manager (Appendix C).
+ */
 export default function AuditPage() {
-  const { me } = useSession();
+  const { me, can } = useSession();
+  const security = can('audit.view_security');
+  const allowed = security || can('audit.view_operational');
+  const [view, setView] = useState<AuditView>('security');
+  const shown = security ? view : 'operational';
+  const [exporting, setExporting] = useState(false);
   const tz = me?.organisation.timeZone;
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -59,14 +93,17 @@ export default function AuditPage() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [open, setOpen] = useState<AuditEvent | null>(null);
 
-  const { data, isFetching, error } = useAuditEventsQuery({
-    page,
-    pageSize,
+  const query = {
+    view: shown,
     category: category ?? undefined,
     search: debounced || undefined,
     from: from || undefined,
     to: to || undefined,
-  });
+  };
+  const { data, isFetching, error } = useAuditEventsQuery(
+    { ...query, page, pageSize },
+    { skip: !allowed },
+  );
   const [draft, setDraft] = useState<AuditFilters>(NO_FILTERS);
   const [panelOpen, panel] = useDisclosure();
   const applied = [category, from, to].filter(Boolean).length;
@@ -82,6 +119,19 @@ export default function AuditPage() {
     setSearch('');
     applyFilters(NO_FILTERS);
   };
+
+  const save = async (format: 'xlsx' | 'csv') => {
+    setExporting(true);
+    const params = new URLSearchParams({ format });
+    for (const [key, value] of Object.entries(query))
+      if (value) params.set(key, value);
+    await downloadFile(
+      `/audit-events/export?${params.toString()}`,
+      `audit-history.${format}`,
+    );
+    setExporting(false);
+  };
+  const record = open?.entityId ? RECORDS[open.entityType ?? ''] : undefined;
 
   const columns: Column<AuditEvent>[] = [
     {
@@ -133,9 +183,47 @@ export default function AuditPage() {
   return (
     <>
       <AppPageHeader
-        title="Security audit"
-        description={`Sign-ins, PIN changes, user, role and structure changes. Times are in ${tz ?? 'your organisation’s time zone'}. Entries cannot be edited or deleted.`}
+        title="Audit history"
+        description={`${VIEWS[shown].description} Times are in ${tz ?? 'your organisation’s time zone'}. Entries cannot be edited or deleted.`}
+        actions={
+          allowed &&
+          can('reports.export') && (
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <Button
+                  loading={exporting}
+                  leftSection={<IconDownload size={16} />}
+                  rightSection={<IconChevronDown size={14} />}
+                >
+                  Export
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item onClick={() => void save('xlsx')}>
+                  Excel (.xlsx)
+                </Menu.Item>
+                <Menu.Item onClick={() => void save('csv')}>CSV</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          )
+        }
       />
+      {security && (
+        <SegmentedControl
+          mb="md"
+          aria-label="Audit history"
+          data={AUDIT_VIEWS.map((value) => ({
+            value,
+            label: VIEWS[value].label,
+          })).reverse()}
+          value={view}
+          onChange={(value) => {
+            setView(value as AuditView);
+            // The activities differ between the two.
+            applyFilters({ category: null, from, to });
+          }}
+        />
+      )}
       <TableCard
         toolbar={
           <>
@@ -159,7 +247,12 @@ export default function AuditPage() {
           </>
         }
       >
-        {error ? (
+        {!allowed ? (
+          <EmptyState
+            title="No access"
+            message="You do not have permission to view the audit history."
+          />
+        ) : error ? (
           <ErrorAlert error={error as ApiError} />
         ) : (
           <DataTable
@@ -216,10 +309,12 @@ export default function AuditPage() {
             content: (
               <Select
                 placeholder="All activity"
-                data={CUSTOMER_CATEGORIES.map((c) => ({
-                  value: c.key,
-                  label: c.label,
-                }))}
+                data={AUDIT_CATEGORIES.filter((c) => c.view === shown).map(
+                  (c) => ({
+                    value: c.key,
+                    label: c.label,
+                  }),
+                )}
                 value={draft.category}
                 onChange={(value) =>
                   setDraft((current) => ({ ...current, category: value }))
@@ -278,6 +373,15 @@ export default function AuditPage() {
               {open.actorName ?? 'System'} ·{' '}
               {formatDateTime(open.occurredAt, tz)}
             </Text>
+            {record && (
+              <Anchor
+                component={Link}
+                href={`${record.path}/${open.entityId}`}
+                size="sm"
+              >
+                {record.label}
+              </Anchor>
+            )}
             {open.before && (
               <>
                 <Text size="sm" fw={600}>

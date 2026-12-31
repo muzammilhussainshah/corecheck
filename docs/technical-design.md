@@ -556,3 +556,19 @@ Migration `1761700000000-checks-and-defects.ts`.
   Inactive rows still go in. The refusal is audited once per file.
 - **Who sees an import.** Files name people, so a user limited to their own
   sites sees only the files they uploaded; organisation-wide roles see all.
+
+### Audit history (FRD 20)
+
+- **Two views, one page.** Operational: plant, documents, meters, reception,
+  schedules, checks, Defects and report exports. Security: everything else.
+  The category decides (`AUDIT_CATEGORIES`). An Admin reads both; a Manager only
+  the operational view.
+- **Scope.** For someone limited to sites, an entry shows when its record's
+  plant is now at one of their sites, as with the plant's own history. Imports
+  and exports span sites, so only the user's own are shown.
+- **Once per event.** Work on a check, Defect or schedule is also written to
+  its plant's history; the operational view leaves that copy out.
+- **Export** is Excel or CSV up to 20,000 entries, needs `reports.export`, and
+  is itself recorded. PDF is not offered: before and after values do not fit.
+- **Refused submissions** (CHK-007) are recorded in a transaction of their own,
+  because the refused request is rolled back.

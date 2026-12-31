@@ -165,6 +165,8 @@ export const AUDIT_ACTIONS = {
   'device.removed': 'Mobile device removed from push',
   'plant.defect_override': 'Returned to service despite an open Defect',
 
+  'audit.exported': 'Audit history exported',
+
   // Internal provisioning (IAD-004)
   'organisation.created': 'Organisation created',
   'organisation.updated': 'Organisation updated',
@@ -188,35 +190,44 @@ export const AUDIT_ACTIONS = {
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
+/**
+ * Operational history is the work on plant, checks and Defects; security
+ * history is access, settings and structure (Appendix C). Platform entries
+ * are CoreCheck's own and never reach an organisation.
+ */
+export const AUDIT_VIEWS = ['operational', 'security'] as const;
+export type AuditView = (typeof AUDIT_VIEWS)[number];
+
 export const AUDIT_CATEGORIES = [
-  { key: 'auth', label: 'Sign-in and sessions' },
-  { key: 'user', label: 'Users' },
-  { key: 'role', label: 'Roles' },
-  { key: 'site', label: 'Sites' },
-  { key: 'area', label: 'Areas' },
-  { key: 'team', label: 'Teams' },
-  { key: 'discipline', label: 'Disciplines' },
-  { key: 'plant_type', label: 'Plant types' },
-  { key: 'plant_category', label: 'Plant categories' },
-  { key: 'plant_company', label: 'Owners and hire companies' },
-  { key: 'custom_field', label: 'Custom fields' },
-  { key: 'meter_type', label: 'Meter types' },
-  { key: 'document_type', label: 'Document types' },
-  { key: 'plant', label: 'Plant' },
-  { key: 'document', label: 'Documents' },
-  { key: 'meter', label: 'Meter readings' },
-  { key: 'template', label: 'Templates' },
-  { key: 'reception', label: 'Reception' },
-  { key: 'schedule', label: 'Schedules' },
-  { key: 'check', label: 'Checks' },
-  { key: 'defect', label: 'Defects' },
-  { key: 'report', label: 'Reports' },
-  { key: 'seat_limit', label: 'Seats' },
-  { key: 'notification', label: 'Notifications' },
-  { key: 'device', label: 'Mobile devices' },
-  { key: 'organisation', label: 'Organisations' },
-  { key: 'staff', label: 'CoreCheck staff' },
-  { key: 'poc', label: 'Offline sync' },
+  { key: 'auth', label: 'Sign-in and sessions', view: 'security' },
+  { key: 'user', label: 'Users', view: 'security' },
+  { key: 'role', label: 'Roles', view: 'security' },
+  { key: 'site', label: 'Sites', view: 'security' },
+  { key: 'area', label: 'Areas', view: 'security' },
+  { key: 'team', label: 'Teams', view: 'security' },
+  { key: 'discipline', label: 'Disciplines', view: 'security' },
+  { key: 'plant_type', label: 'Plant types', view: 'security' },
+  { key: 'plant_category', label: 'Plant categories', view: 'security' },
+  { key: 'plant_company', label: 'Owners and hire companies', view: 'security' },
+  { key: 'custom_field', label: 'Custom fields', view: 'security' },
+  { key: 'meter_type', label: 'Meter types', view: 'security' },
+  { key: 'document_type', label: 'Document types', view: 'security' },
+  { key: 'plant', label: 'Plant', view: 'operational' },
+  { key: 'document', label: 'Documents', view: 'operational' },
+  { key: 'meter', label: 'Meter readings', view: 'operational' },
+  { key: 'template', label: 'Templates', view: 'security' },
+  { key: 'reception', label: 'Reception', view: 'operational' },
+  { key: 'schedule', label: 'Schedules', view: 'operational' },
+  { key: 'check', label: 'Checks', view: 'operational' },
+  { key: 'defect', label: 'Defects', view: 'operational' },
+  { key: 'report', label: 'Reports', view: 'operational' },
+  { key: 'seat_limit', label: 'Seats', view: 'security' },
+  { key: 'notification', label: 'Notifications', view: 'security' },
+  { key: 'device', label: 'Mobile devices', view: 'security' },
+  { key: 'organisation', label: 'Organisations', view: 'platform' },
+  { key: 'staff', label: 'CoreCheck staff', view: 'platform' },
+  { key: 'poc', label: 'Offline sync', view: 'security' },
+  { key: 'audit', label: 'Audit exports', view: 'security' },
 ] as const;
 
 export const auditActionLabel = (action: string): string =>

@@ -1,5 +1,6 @@
 import type supertest from 'supertest';
 import type {
+  AuditEvent,
   CheckDetail,
   CheckSchedule,
   CheckSummary,
@@ -758,6 +759,11 @@ describe('Templates, schedules, checks and Defects (FRD 10–13)', () => {
       expect(statuses).toEqual([200, 409]);
       const refused = results.find((r) => r.status === 409)!;
       expect(refused.body.code).toBe('ALREADY_SUBMITTED');
+      // The refusal is on record although the request changed nothing (AUD-003).
+      const audit = (
+        await org.admin.get('/audit-events?category=check&search=Refused').expect(200)
+      ).body as Paginated<AuditEvent>;
+      expect(audit.items.filter((event) => event.entityId === check.id)).toHaveLength(1);
       const detail = await getCheck(supervisor.client, check.id);
       expect(detail.submissions).toHaveLength(1);
       // Read-only to contributors afterwards (CHK-008).

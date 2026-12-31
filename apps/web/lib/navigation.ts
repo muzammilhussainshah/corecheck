@@ -169,10 +169,10 @@ export const ADMIN_NAV: NavItem[] = [
     group: 'Plant',
   },
   {
-    label: 'Security audit',
+    label: 'Audit history',
     href: '/admin/audit',
     icon: IconListDetails,
-    anyOf: ['audit.view_security'],
+    anyOf: ['audit.view_security', 'audit.view_operational'],
     group: 'Security',
   },
   {

@@ -63,7 +63,7 @@ import {
   SiteEntity,
   TeamEntity,
 } from '../database/entities.js';
-import { TenantDb } from '../database/db-context.js';
+import { SystemDb, TenantDb } from '../database/db-context.js';
 import { NoticesService } from '../notifications/notices.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PeopleService } from '../notifications/people.service.js';
@@ -144,6 +144,7 @@ export class ChecksService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly notices: NoticesService,
+    private readonly systemDb: SystemDb,
   ) {}
 
   private get db(): EntityManager {
@@ -790,6 +791,21 @@ export class ChecksService {
     const loaded: Loaded = { ...visible, check };
     if (['submitted', 'completed', 'rejected'].includes(check.status)) {
       const names = await this.people.names([check.submittedBy]);
+      // Written apart from this request, which is refused and rolled back.
+      // The same person sending again is a repeat, not a conflict.
+      if (check.submittedBy !== auth.userId)
+        await this.systemDb.transaction((manager) =>
+          this.audit.record(manager, {
+            scope: 'tenant',
+            orgId: auth.orgId,
+            actor: userActor(auth),
+            action: 'check.submission_rejected',
+            entityType: 'check',
+            entityId: id,
+            summary: `Refused a later submission of ${checkRef(check.refNo)}; it was already submitted by ${names.get(check.submittedBy ?? '') ?? 'someone else'}`,
+            metadata: { checkId: id },
+          }),
+        );
       throw conflict(
         ERROR_CODES.ALREADY_SUBMITTED,
         `This check was already submitted by ${names.get(check.submittedBy ?? '') ?? 'someone else'} at ${check.submittedAt?.toISOString() ?? 'an earlier time'}. Your submission was not applied; open the check to see the submitted record.`,

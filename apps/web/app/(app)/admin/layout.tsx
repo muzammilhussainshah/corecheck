@@ -30,7 +30,7 @@ export default function ManageLayout({ children }: { children: ReactNode }) {
         </Title>
         <Text fz="sm" fw={500} c={COLORS.muted} mt={4}>
           Configure your CoreCheck workspace: people and access, plant settings
-          and the security audit.
+          and the audit history.
         </Text>
       </Box>
       <Paper

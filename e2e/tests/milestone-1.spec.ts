@@ -148,7 +148,7 @@ test('Milestone 1: provision an organisation, sign in with a temporary PIN, admi
     ).toBeVisible();
   }
 
-  await web.getByRole('link', { name: 'Security audit' }).click();
+  await web.getByRole('link', { name: 'Audit history' }).click();
   await expect(web.getByText('User created').first()).toBeVisible();
   await expect(web.getByText('PIN changed').first()).toBeVisible();
 

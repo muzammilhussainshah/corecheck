@@ -89,7 +89,8 @@ describe('Permissions and record scope (FRD 3.2, 4, Appendix C)', () => {
         roleId: org.roleIds.operative,
       })
       .expect(403);
-    await manager.client.get('/audit-events').expect(403);
+    // A Manager reads operational history only (Appendix C).
+    await manager.client.get('/audit-events?view=security').expect(403);
     // What they may do still works.
     await operative.get('/sites').expect(200);
   });

@@ -1,13 +1,22 @@
 import type { EntityManager } from 'typeorm';
 import type { z } from 'zod';
-import type {
-  AuditEvent,
-  listAuditQuerySchema,
-  Paginated,
+import {
+  AUDIT_CATEGORIES,
+  type AuditEvent,
+  type AuditView,
+  type listAuditQuerySchema,
+  type Paginated,
 } from '@corecheck/shared';
 import { escapeLike, SqlParams } from '../common/sql.js';
 
 type AuditQuery = z.output<typeof listAuditQuerySchema>;
+
+/** What part of the organisation's history a user may read. */
+export interface AuditAccess {
+  view?: AuditView;
+  /** Limits operational entries to these sites, and the user's own. */
+  sites?: { userId: string; siteIds: readonly string[] };
+}
 
 interface AuditRow {
   id: string;
@@ -25,6 +34,57 @@ interface AuditRow {
   total: string;
 }
 
+/** Entries about these records belong to the site of the record's plant. */
+const SITE_RECORDS: Record<string, string> = {
+  plant: 'select p.id::text from corecheck.plants p where',
+  check:
+    'select r.id::text from corecheck.checks r join corecheck.plants p on p.id = r.plant_id where',
+  defect:
+    'select r.id::text from corecheck.defects r join corecheck.plants p on p.id = r.plant_id where',
+  schedule:
+    'select r.id::text from corecheck.check_schedules r join corecheck.plants p on p.id = r.plant_id where',
+};
+
+const accessConditions = (
+  { view, sites }: AuditAccess,
+  params: SqlParams,
+): string[] => {
+  const where: string[] = [];
+  if (view) {
+    const keys = AUDIT_CATEGORIES.filter((c) => c.view === view).map(
+      (c) => c.key,
+    );
+    where.push(
+      `split_part(e.action, '.', 1) = any(${params.add(keys)}::text[])`,
+    );
+  }
+  if (view === 'operational')
+    // Work on a check, Defect or schedule is also written to its plant's
+    // history; one list needs it once.
+    where.push(
+      `not (e.entity_type = 'plant'
+            and split_part(e.action, '.', 1) in ('check', 'defect', 'schedule'))`,
+    );
+  if (sites) {
+    const ids = `${params.add(sites.siteIds)}::uuid[]`;
+    const own = `e.actor_id = ${params.add(sites.userId)}`;
+    const types = Object.keys(SITE_RECORDS)
+      .map((type) => `'${type}'`)
+      .join(', ');
+    // Imports and exports span sites, so only the user's own are shown.
+    where.push(
+      `(${Object.entries(SITE_RECORDS)
+        .map(
+          ([type, records]) =>
+            `(e.entity_type = '${type}' and e.entity_id in (${records} p.site_id = any(${ids})))`,
+        )
+        .join(' or ')}
+        or (coalesce(e.entity_type, '') not in (${types}) and ${own}))`,
+    );
+  }
+  return where;
+};
+
 /**
  * A page of audit history, newest first. Row-level security already limits
  * the rows to what the calling role may see (the organisation's tenant events,
@@ -37,9 +97,10 @@ export const listAuditEvents = async (
   query: AuditQuery,
   timeZone: string,
   entity?: { type: string; id: string },
+  access: AuditAccess = {},
 ): Promise<Paginated<AuditEvent>> => {
   const params = new SqlParams();
-  const where: string[] = [];
+  const where = accessConditions(access, params);
 
   if (entity) {
     where.push(

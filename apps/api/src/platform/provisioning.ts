@@ -13,7 +13,7 @@ import {
   issueTemporaryPin,
   temporaryPinColumns,
 } from '../users/credentials.js';
-import { generateUsername } from '../users/username.js';
+import { insertWithUsername } from '../users/username.js';
 
 type ProvisionInput = z.output<typeof createOrganisationSchema>;
 
@@ -43,23 +43,23 @@ export const provisionOrganisation = async (
   const orgId = (inserted.identifiers[0] as { id: string }).id;
   const roleIds = await seedOrganisationDefaults(manager, orgId);
 
-  const username = await generateUsername(
+  const temporary = await issueTemporaryPin(deps.hasher, deps.now);
+  const { id: adminId, username } = await insertWithUsername(
     manager,
     firstAdmin.firstName,
     firstAdmin.lastName,
+    (candidate) =>
+      manager.insert(UserEntity, {
+        orgId,
+        firstName: firstAdmin.firstName,
+        lastName: firstAdmin.lastName,
+        username: candidate,
+        email: firstAdmin.email ?? null,
+        roleId: roleIds.admin,
+        status: 'active',
+        ...temporaryPinColumns(temporary),
+      }),
   );
-  const temporary = await issueTemporaryPin(deps.hasher, deps.now);
-  const userInsert = await manager.insert(UserEntity, {
-    orgId,
-    firstName: firstAdmin.firstName,
-    lastName: firstAdmin.lastName,
-    username,
-    email: firstAdmin.email ?? null,
-    roleId: roleIds.admin,
-    status: 'active',
-    ...temporaryPinColumns(temporary),
-  });
-  const adminId = (userInsert.identifiers[0] as { id: string }).id;
 
   await deps.audit.record(manager, {
     scope: 'platform',

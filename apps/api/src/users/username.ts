@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
+import { isUniqueViolation } from '../common/db-errors.js';
 
 const MAX_BASE_LENGTH = 20;
 const TWO_DIGIT_ATTEMPTS = 20;
@@ -52,4 +53,30 @@ export const generateUsername = async (
     if (!taken) return candidate;
   }
   throw new Error(`No free username for ${firstName} ${lastName}.`);
+};
+
+/**
+ * Runs `insert` with a generated username. Another request may claim the same
+ * name between the check and the insert; then a new name is tried.
+ */
+export const insertWithUsername = async (
+  manager: EntityManager,
+  firstName: string,
+  lastName: string,
+  insert: (username: string) => Promise<{ identifiers: unknown[] }>,
+): Promise<{ id: string; username: string }> => {
+  for (let attempt = 1; ; attempt += 1) {
+    const username = await generateUsername(manager, firstName, lastName);
+    await manager.query('savepoint insert_user');
+    try {
+      const result = await insert(username);
+      await manager.query('release savepoint insert_user');
+      return { id: (result.identifiers[0] as { id: string }).id, username };
+    } catch (error) {
+      await manager.query('rollback to savepoint insert_user');
+      if (attempt < 3 && isUniqueViolation(error, 'users_username_key'))
+        continue;
+      throw error;
+    }
+  }
 };

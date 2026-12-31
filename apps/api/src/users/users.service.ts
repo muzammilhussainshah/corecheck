@@ -23,7 +23,7 @@ import type { CustomerAuth } from '../auth/auth-context.js';
 import { CustomerSessionsService } from '../auth/customer-sessions.service.js';
 import { Clock } from '../common/clock.js';
 import { SecretHasher } from '../common/crypto.js';
-import { isSeatLimitError, isUniqueViolation } from '../common/db-errors.js';
+import { isSeatLimitError } from '../common/db-errors.js';
 import {
   conflict,
   fieldError,
@@ -57,7 +57,7 @@ import {
   type TargetUser,
 } from './access-policy.js';
 import { issueTemporaryPin, temporaryPinColumns } from './credentials.js';
-import { generateUsername } from './username.js';
+import { insertWithUsername } from './username.js';
 
 type CreateBody = z.output<typeof createUserSchema>;
 type UpdateBody = z.output<typeof updateUserSchema>;
@@ -674,25 +674,18 @@ export class UsersService {
     }
   }
 
-  /**
-   * Inserts the user under a generated username. Another request may claim
-   * the same name between the check and the insert; then a new name is tried.
-   */
-  private async insertUser(
+  private insertUser(
     input: CreateBody,
     roleId: string,
     status: 'active' | 'inactive',
     temporary: Awaited<ReturnType<typeof issueTemporaryPin>>,
   ): Promise<{ id: string; username: string }> {
-    for (let attempt = 1; ; attempt += 1) {
-      const username = await generateUsername(
-        this.db,
-        input.firstName,
-        input.lastName,
-      );
-      await this.db.query('savepoint insert_user');
-      try {
-        const result = await this.db.insert(UserEntity, {
+    return insertWithUsername(
+      this.db,
+      input.firstName,
+      input.lastName,
+      (username) =>
+        this.db.insert(UserEntity, {
           orgId: this.tenantDb.orgId,
           firstName: input.firstName,
           lastName: input.lastName,
@@ -701,16 +694,8 @@ export class UsersService {
           roleId,
           status,
           ...temporaryPinColumns(temporary),
-        });
-        await this.db.query('release savepoint insert_user');
-        return { id: (result.identifiers[0] as { id: string }).id, username };
-      } catch (error) {
-        await this.db.query('rollback to savepoint insert_user');
-        if (attempt < 3 && isUniqueViolation(error, 'users_username_key'))
-          continue;
-        throw error;
-      }
-    }
+        }),
+    );
   }
 
   /** Refuses to leave the organisation without an active Admin. */

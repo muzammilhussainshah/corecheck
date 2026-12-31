@@ -1,3 +1,4 @@
+import { AUDIT_VIEWS } from './audit.js';
 import { PLANT_DETAILS } from './plant-import.js';
 import { z } from 'zod';
 import { isPermissionCode } from './permissions.js';
@@ -1138,12 +1139,19 @@ export type UpdateImportRowInput = z.input<typeof updateImportRowSchema>;
 // ------------------------------------------------------------------ audit
 
 export const listAuditQuerySchema = paginationQuerySchema.extend({
+  /** Left out: everything the user may see. */
+  view: z.enum(AUDIT_VIEWS).optional(),
   category: z.string().trim().max(40).optional(),
   search: z.string().trim().max(100).optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
 });
 export type ListAuditQuery = z.input<typeof listAuditQuerySchema>;
+
+export const AUDIT_EXPORT_FORMATS = ['xlsx', 'csv'] as const;
+export const exportAuditQuerySchema = listAuditQuerySchema
+  .omit({ page: true, pageSize: true })
+  .extend({ format: z.enum(AUDIT_EXPORT_FORMATS).default('xlsx') });
 
 // ------------------------------------------- internal staff and provisioning
 
