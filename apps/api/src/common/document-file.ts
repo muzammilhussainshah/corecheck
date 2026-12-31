@@ -1,6 +1,7 @@
 import { MAX_DOCUMENT_BYTES } from '@corecheck/shared';
 import { fieldError } from './errors.js';
 import { detectImageType, stripImageMetadata } from './image-sanitiser.js';
+import { pdfProblem } from './pdf-check.js';
 
 export interface CheckedFile {
   body: Buffer;
@@ -24,7 +25,7 @@ const cleanName = (name: string | undefined, extension: string): string => {
 /**
  * Checks an uploaded document before it is kept (NFR-007): PDF, JPEG or PNG
  * only, decided by the file's own bytes rather than its name, at most
- * MAX_DOCUMENT_BYTES. Photos lose their metadata, so no location or device
+ * MAX_DOCUMENT_BYTES. A PDF that can run code is refused. Photos lose their metadata, so no location or device
  * details are stored (FRD 26: no GPS capture).
  */
 export const checkDocumentFile = (
@@ -36,6 +37,8 @@ export const checkDocumentFile = (
     throw fieldError('file', 'The file is larger than 20 MB.');
 
   if (file.buffer.subarray(0, PDF_SIGNATURE.length).equals(PDF_SIGNATURE)) {
+    const problem = pdfProblem(file.buffer);
+    if (problem) throw fieldError('file', problem);
     return {
       body: file.buffer,
       contentType: 'application/pdf',

@@ -18,6 +18,7 @@ import { NotificationDelivery1762100000000 } from './1762100000000-notification-
 import { EmailSuppressions1762200000000 } from './1762200000000-email-suppressions.js';
 import { UserImports1762300000000 } from './1762300000000-user-imports.js';
 import { ColdStorage1762400000000 } from './1762400000000-cold-storage.js';
+import { AuditRecordIndex1762500000000 } from './1762500000000-audit-record-index.js';
 
 /** Every migration, oldest first. Listed explicitly so the ESM build needs no globbing. */
 export const MIGRATIONS = [
@@ -41,4 +42,5 @@ export const MIGRATIONS = [
   EmailSuppressions1762200000000,
   UserImports1762300000000,
   ColdStorage1762400000000,
+  AuditRecordIndex1762500000000,
 ];

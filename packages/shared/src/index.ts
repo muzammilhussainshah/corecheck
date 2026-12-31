@@ -11,6 +11,7 @@ export const APP_NAME = 'CoreCheck';
 export * from './answers.js';
 export * from './api-types.js';
 export * from './audit.js';
+export * from './error-reporting.js';
 export * from './errors.js';
 export * from './permissions.js';
 export * from './pin.js';

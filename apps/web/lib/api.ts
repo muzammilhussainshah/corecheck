@@ -1157,7 +1157,6 @@ export const api = createApi({
         url: '/retention',
         method: 'PUT',
         body,
-        toast: 'Data retention saved',
       }),
       invalidatesTags: ['Retention', 'Audit'],
     }),
@@ -1172,7 +1171,6 @@ export const api = createApi({
       query: ({ kind, id }) => ({
         url: `/cold-storage/${kind}/${id}/retrieve`,
         method: 'POST',
-        toast: 'Record retrieved',
       }),
       invalidatesTags: [
         'Retention',

@@ -377,7 +377,7 @@ const STATUS_CHANGES = `(
     from corecheck.plants pl
     left join corecheck.users cu on cu.id = pl.created_by
   union all
-  select 'event-' || e.id, pl.id, e.occurred_at,
+  select 'event-' || e.id, e.entity_id::uuid, e.occurred_at,
          case e.action when 'plant.archived' then 'archived'
                        when 'plant.restored' then 'restored'
                        when 'reception.submitted' then 'awaiting_approval'
@@ -389,7 +389,6 @@ const STATUS_CHANGES = `(
                        else e.after->>'note' end,
          e.actor_name
     from corecheck.audit_events e
-    join corecheck.plants pl on pl.id::text = e.entity_id
    where e.entity_type = 'plant'
      and (e.action in ('plant.approved', 'plant.restricted', 'plant.returned_to_service',
                        'plant.archived', 'plant.restored', 'reception.returned')
@@ -420,17 +419,16 @@ const HISTORY = `(
                        when 'defect.reopened' then 'Reopened'
                        else 'Closed' end
     from corecheck.audit_events e
-    join corecheck.defects d on d.id::text = e.entity_id
+    join corecheck.defects d on d.id = e.entity_id::uuid
    where e.entity_type = 'defect' and d.cold_stored_at is null
      and e.action in ('defect.raised', 'defect.work_recorded', 'defect.closed', 'defect.reopened')
   union all
-  select 'event-' || e.id, 'plant_history', pl.id, pl.id, e.occurred_at, 'service',
+  select 'event-' || e.id, 'plant_history', e.entity_id::uuid, e.entity_id::uuid, e.occurred_at, 'service',
          null, coalesce(e.after->>'note', e.summary), e.actor_name,
          case e.action when 'plant.restricted' then 'Taken out of service'
                        when 'plant.approved' then 'Approved for use'
                        else 'Returned to service' end
     from corecheck.audit_events e
-    join corecheck.plants pl on pl.id::text = e.entity_id
    where e.entity_type = 'plant'
      and e.action in ('plant.restricted', 'plant.returned_to_service', 'plant.approved')
 )`;

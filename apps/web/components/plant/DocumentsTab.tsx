@@ -356,7 +356,7 @@ function DocumentCard({
           </Text>
           <Text
             size="xs"
-            c={current.verification === 'rejected' ? 'red.7' : COLORS.muted}
+            c={current.verification === 'rejected' ? 'red.9' : COLORS.muted}
           >
             {verificationText(current, tz)}
           </Text>

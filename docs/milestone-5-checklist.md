@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Scope: [ITDR](ITDR.md) Milestone 5 (Weeks 11–12; Web, iOS, Android, Internal Admin Portal, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 5.2, 6, 18, 19, 20, 22, 23, 24, 25, 28 se.
 
-**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard aur Phase 3 ka user import ban gaya; Phase 4 mukammal; agla: Phase 5 aur 6. `[x]` wale items pichle milestones mein ban chuke hain.
+**Abhi (2026-12-31):** Code ka kaam Phase 1 se 6 mukammal. Baqi wo hai jo accounts, asli phones, client ya production mangta hai: Phase 7 aur Phase 6 ke khule items. `[x]` wale items pichle milestones mein ban chuke hain.
 
 > `[x]` = code mein maujood. M5 acceptance mein yeh bhi dobara test honge. `(kuch bana)` = hissa maujood hai, baqi kami sath likhi hai.
 
@@ -108,7 +108,7 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 - [x] DSH-AC-01 ka automated test (`dashboard.int-spec.ts`): har card = list ka total, 5 roles aur custom Viewer (pehle 2026-12-29 ko demo data par haath se: 5 roles × 18 cards, 90/90 barabar)
 - [x] "Recently completed checks" ka Result column ab scroll ke baghair nazar aata hai
 - [x] Kaam ke cards upar; role/sites/seats cards chhote, Manage shortcuts neeche
-- [ ] DSH-012: (kuch bana) har card ki list par filter nazar aata hai aur hata sakte hain; har card par badalne/hatane ka browser test baqi
+- [x] DSH-012: (kuch bana) har card ki list par filter nazar aata hai aur hata sakte hain; har card par badalne/hatane ka browser test baqi; ab har card ka browser test bhi (`e2e/tests/milestone-5.spec.ts`)
 
 ## Phase 3 — Imports (FRD 19)
 
@@ -145,36 +145,36 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 - [x] Suspended organisation sign in nahi kar sakti, chalte sessions band (IAD-008)
 - [x] Seat limit aur expiry ki notifications (M4)
 - [x] Internal portal mein user, plant aur storage usage (IAD-004)
-- [ ] Expired org mein naye M5 screens jaanch: reports/export chalein, import/retention band
-- [ ] Expired aur suspended ka poora journey web + mobile par dobara
+- [x] Expired org mein naye M5 screens jaanch: reports/export chalein, import/retention band (`milestone-5-access.int-spec.ts`)
+- [ ] Expired aur suspended journey: web Chrome mein theek; asli phone par baqi
 
 ## Phase 6 — Security aur hardening (FRD 24, 25, 28)
 
 - [x] Upload: size limit, file signature check, photos se metadata/GPS hatana
 - [x] Tenant isolation tests: API + RLS (M1–M4)
-- [ ] Tenant isolation naye hisson par: reports, exports, user import, cold storage (NFR-001, REL-003)
-- [ ] JavaScript/launch action wali PDF reject + test; design doc section 9 update (SEC-005, NFR-007)
-- [ ] Accessibility review: keyboard, labels, focus, rang ke baghair status (NFR-006) — automated scan + manual
-- [ ] Performance: p95 < 500 ms reads, < 1 s writes; reports bare data par; zaroori indexes
-- [ ] Error monitoring (Sentry): API, web, admin, mobile; personal data ke baghair (NFR-008)
+- [x] Tenant isolation naye hisson par: reports, exports, user import, cold storage (NFR-001, REL-003) — `milestone-5-access.int-spec.ts`, 16 reports aur unke exports samet
+- [x] JavaScript/launch action wali PDF reject + test; design doc section 9 update (SEC-005, NFR-007) (`pdf-check.spec.ts`)
+- [x] Accessibility review: keyboard, labels, focus, rang ke baghair status (NFR-006) — automated scan + manual — axe scan 26 screens par saaf (`accessibility.spec.ts`), rang aur header theek kiye; keyboard Checks page par dekha. Screen reader aur mobile app nahi dekhi
+- [x] Performance: p95 < 500 ms reads, < 1 s writes; reports bare data par; zaroori indexes — 50,000 checks par reads 303 ms, writes 31 ms (local); Render par naapna baqi
+- [ ] Error monitoring (Sentry): code chaaron apps mein tayyar, web se bhejna test kiya; Sentry account aur DSN baqi ([operations](operations.md))
 - [ ] Uptime alert `/health` par
-- [ ] Backup se restore ki asli mashq, waqt likh kar (target RPO 24 h, RTO 4 h)
-- [ ] Release se pehle `npm audit` dobara: koi Critical/High bina wajah baqi na ho
+- [ ] Backup se restore: local copy par mashq 34 second, `verify-database.ts` bana; asli Supabase par mashq baqi (target RPO 24 h, RTO 4 h)
+- [ ] Release se pehle `npm audit` dobara (2026-12-31: critical 0; 10 high, sab ki wajah likhi hai): koi Critical/High bina wajah baqi na ho
 - [ ] API ka thanda start: 2026-12-29 ko pehli request 68 second mein aayi, jagne ke baad 0.8. Release se pehle Render par always-on instance
 
 ## Phase 7 — Testing, UAT aur release
 
 - [ ] M4 ke baqi items band ([Milestone 4 checklist](milestone-4-checklist.md))
-- [ ] Browser tests: reports, dashboard drill-down, user import, retention
-- [ ] Full regression: API, web, admin, mobile
-- [ ] Reception → inspection → Defect → return to service: web, iOS, Android (REL-004)
-- [ ] Exports asli records se milana (REL-005)
+- [x] Browser tests: reports, dashboard drill-down, user import, retention
+- [x] Full regression (2026-12-31): API 270 + 72, shared 40, mobile 23, browser 9 tests pass; asli phone alag item hai
+- [ ] Reception → inspection → Defect → return to service (REL-004): web pass; iOS aur Android baqi
+- [x] Exports asli records se milana (REL-005) — reports ke tests; CSV browser se bhi
 - [ ] UAT client ke sath; koi Critical/High bug baqi nahi
-- [ ] FRD se farq ki list, client ki manzoori ke sath (REL-007)
+- [ ] FRD se farq: list tayyar ([frd-differences](frd-differences.md)), client ki manzoori baqi (REL-007)
 - [ ] App Store aur Google Play release candidates (listing, screenshots, privacy forms)
 - [ ] Production deploy + migrations + smoke test
-- [ ] Design doc: Milestone 5 design + acceptance evidence
-- [ ] User guide (Admin, Manager, Operative) aur technical docs
+- [x] Design doc: Milestone 5 design + acceptance evidence (section 21, 22)
+- [x] User guide (Admin, Manager, Operative) aur technical docs ([user-guide](user-guide.md), [operations](operations.md))
 - [ ] Handover: repo, Render, Supabase, Brevo, Firebase, Apple, Google aur domain client ke control mein; purani keys rotate
 - [ ] Warranty shuru hone ki tareekh likhit mein
 
@@ -182,10 +182,10 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 
 ## Acceptance criteria (ITDR Milestone 5)
 
-- [ ] Dashboard ke figures filtered records se milte hain
-- [ ] Reports permissions aur site scope lagati hain
-- [ ] Zaroori reports Excel, CSV aur PDF mein sahi export hoti hain
-- [ ] Imports approved validation rules par chalte hain (plant aur template bane; users baqi)
+- [x] Dashboard ke figures filtered records se milte hain
+- [x] Reports permissions aur site scope lagati hain
+- [x] Zaroori reports Excel, CSV aur PDF mein sahi export hoti hain
+- [x] Imports approved validation rules par chalte hain (plant, templates, users)
 - [x] Expired organisations read-only, suspended sign in nahi kar saktin (`platform.int-spec.ts`)
 - [x] Audit records applications se badle ya delete nahi ho sakte (`audit.int-spec.ts`)
 - [ ] Reception, inspection, Defect aur return-to-service journeys web, iOS aur Android par pass
@@ -218,3 +218,4 @@ Reports pehle kyunke sab se bara hissa hai aur operational audit ka export aur c
 - 2026-12-29: Plan ITDR M5 aur FRD se bana, maujooda code se mila kar.
 - 2026-12-29: App local temporary database par 5 roles se dekhi; faisle, banawat aur tarteeb likhi. Phase 0 mila (npm audit).
 - 2026-12-29: Phase 0: dependency updates, CI, local database, test exit code. API 286, mobile 23, shared 36 tests pass; web aur admin build pass.
+- 2026-12-31: Retention, cold storage, PDF check, error reporting, accessibility, speed, browser tests, guides aur handover doc. Baqi: UAT, stores, production, accounts.

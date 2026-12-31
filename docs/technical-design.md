@@ -109,18 +109,22 @@ requests for 1 seat).
 Email: Brevo. Push: Firebase Cloud Messaging, which reaches iOS through
 APNs. Both are the client's accounts (ITDR); until they are set the API uses
 log drivers (section 18). Storage:
-Supabase Storage. Error monitoring: Sentry (to be added with production).
+Supabase Storage. Error monitoring: Sentry, through a small sender of our own
+(`packages/shared/src/error-reporting.ts`) instead of its SDK, which collects
+requests, addresses and form values unless told not to. On when a DSN is set.
 
 ## 9. Documented security exceptions (SEC-005)
 
-- Antivirus scanning of uploads is not in M1; files are type-validated and
-  metadata-stripped.
+- No antivirus service scans uploads. Files are type-validated, photos lose
+  their metadata, and a PDF with a script or launch action is refused
+  (`common/pdf-check.ts`), also when it hides in a compressed object stream. An
+  encrypted PDF's streams cannot be read, so only its open part is checked.
 - Local mobile database: encrypted with SQLCipher since Milestone 4
   (section 18); a development build without SQLCipher says so on its Sync
   screen.
 - IP rate limit trusts `X-Forwarded-For` behind the proxy; account lockout
   is the primary brute-force control.
-- Dependency advisories left open (reviewed 2026-12-29; the only fix npm
+- Dependency advisories left open (reviewed 2026-12-31; the only fix npm
   offers is an old major version). None is reachable from CoreCheck code:
   - `unzipper`, `uuid` (through `exceljs`): `unzipper` is loaded only for the
     streaming workbook reader, which is not used, and `uuid` is called
@@ -513,8 +517,9 @@ Migration `1761700000000-checks-and-defects.ts`.
   changed, plus the plant's own registration date (imported plant has no audit
   entry of its own). Operational checks are left to Check History.
 - **Volume.** On a development PC with 50,000 checks, 16,600 Defects and 70,000
-  audit entries, first pages took 0.5 s or less, except the maintenance history
-  at 1.4 s (53,000 rows).
+  audit entries, p95 over 35 screens was 303 ms for reads and 31 ms for writes
+  (targets 500 ms and 1 s). The slowest is the maintenance history, 524 ms at
+  28,000 rows. Ten users at once: 676 ms. Not yet measured on Render.
 
 ### Dashboard (FRD 6)
 
@@ -594,3 +599,26 @@ Migration `1761700000000-checks-and-defects.ts`.
   current documents with it, and keeps the record in use for 90 days.
 - Measured on 50,000 checks (local): lists and settings under 400 ms; a first
   run that moved 30,800 records took 30 s in the background.
+
+### Accessibility (NFR-006)
+
+`e2e/tests/accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on 26 screens.
+The first run found weak text contrast, two mislabelled header buttons and
+tables that could not be scrolled by keyboard; all are fixed in `packages/ui`.
+Tab order and visible focus were checked by keyboard on the Checks page. Not
+done: a screen-reader review, and the mobile app.
+
+## 22. Milestone 5 acceptance evidence
+
+| ITDR acceptance criterion | Evidence |
+| --- | --- |
+| Dashboard figures match the filtered records | `dashboard.int-spec.ts` (every figure, 6 roles); browser test |
+| Reports enforce permissions and site scope | `reports.int-spec.ts`, `reports-standard.int-spec.ts`, `milestone-5-access.int-spec.ts` |
+| Reports export correctly to Excel, CSV and PDF | `reports.int-spec.ts`, `reports-standard.int-spec.ts`; browser test (CSV) |
+| Imports follow the approved validation rules | `imports.int-spec.ts`, `template-imports.int-spec.ts`, `user-imports.int-spec.ts`; browser tests. A 500-user file took 42 s |
+| Expired organisations read-only, suspended cannot sign in | `platform.int-spec.ts`, `milestone-5-access.int-spec.ts`; checked in Chrome |
+| Audit records cannot be changed or deleted by the apps | `audit.int-spec.ts` |
+| Reception, inspection, Defect and return-to-service journeys | Web: browser tests for Milestones 2 and 3. **iOS and Android: open** |
+| No Critical or High Defect open at release | **Open:** needs client testing (UAT) |
+| Production deployment and handover | **Open:** [operations.md](operations.md) |
+| Accounts and credentials under the client's control | **Open:** [operations.md](operations.md) |

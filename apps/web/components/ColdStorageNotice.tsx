@@ -34,6 +34,7 @@ export const ColdStorageNotice = ({
         </Text>
         <Button
           size="xs"
+          disabled={me?.organisation.readOnly}
           loading={isLoading}
           onClick={() => void retrieve({ kind, id })}
         >

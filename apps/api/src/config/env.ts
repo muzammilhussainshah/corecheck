@@ -95,6 +95,11 @@ const envObject = z.object({
     .max(1440)
     .default(15),
   /**
+   * Sentry address for unexpected errors (NFR-008); unset, none are sent.
+   * Read in main.ts, before the configuration, so start-up faults count too.
+   */
+  SENTRY_DSN: z.url('SENTRY_DSN must be the address Sentry shows.').optional(),
+  /**
    * How often finished records past the retention period move to cold storage
    * (AUD-006). 0 turns it off (tests run it themselves).
    */

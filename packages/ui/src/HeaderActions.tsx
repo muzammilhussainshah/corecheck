@@ -123,27 +123,27 @@ export const NotificationBell = ({
       opened={opened}
       onChange={setOpened}
     >
-      <Popover.Target>
-        <Indicator
-          label={unread > 99 ? '99+' : unread}
-          size={18}
-          disabled={unread === 0}
-          color="red"
-          offset={4}
-        >
+      <Indicator
+        label={unread > 99 ? '99+' : unread}
+        size={18}
+        disabled={unread === 0}
+        color="red.9"
+        offset={4}
+      >
+        {/* The button itself, so it is what is announced as opening a panel. */}
+        <Popover.Target>
           <ActionIcon
             variant="default"
             size={40}
             radius="md"
             aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-            aria-expanded={opened}
             style={{ borderColor: COLORS.border }}
             onClick={() => setOpened((current) => !current)}
           >
             <IconBell size={20} stroke={1.6} color={COLORS.secondaryText} />
           </ActionIcon>
-        </Indicator>
-      </Popover.Target>
+        </Popover.Target>
+      </Indicator>
       <Popover.Dropdown p={0}>
         {items.length === 0 ? (
           <Stack align="center" gap={6} p="lg">
@@ -248,7 +248,7 @@ export const NotificationBell = ({
             py="sm"
             style={{ display: 'block', borderTop: `1px solid ${COLORS.border}` }}
           >
-            <Text size="sm" fw={600} c="brand.6" ta="center">
+            <Text size="sm" fw={600} c="brand.7" ta="center">
               Notification preferences
             </Text>
           </UnstyledButton>

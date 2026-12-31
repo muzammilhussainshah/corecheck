@@ -31,7 +31,9 @@ Check Path `/health` for the API.
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings >
   API; plant documents go to the private `corecheck-files` bucket, created on
   first upload). Optional: `SCHEDULE_SWEEP_MINUTES` (default 15) — how
-  often scheduled checks are generated, made Due and flagged Overdue. See
+  often scheduled checks are generated, made Due and flagged Overdue;
+  `RETENTION_SWEEP_HOURS` (default 24) — how often old records move to cold
+  storage; `SENTRY_DSN` — error monitoring ([operations.md](operations.md)). See
   `apps/api/.env.example` for the rest.
 - Notifications (Milestone 4): `EMAIL_DRIVER=brevo`, `BREVO_API_KEY`,
   `EMAIL_FROM_ADDRESS` (a sender verified in Brevo, with SPF/DKIM on its

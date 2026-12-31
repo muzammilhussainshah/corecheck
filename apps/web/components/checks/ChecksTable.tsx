@@ -83,7 +83,7 @@ export function ChecksTable({
       header: 'Due',
       width: 120,
       render: (check) => (
-        <Text size="sm" c={check.overdue ? 'red.7' : undefined} fw={check.overdue ? 600 : undefined}>
+        <Text size="sm" c={check.overdue ? 'red.9' : undefined} fw={check.overdue ? 600 : undefined}>
           {check.dueOn ? formatDate(check.dueOn, timeZone) : '—'}
         </Text>
       ),

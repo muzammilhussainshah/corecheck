@@ -89,11 +89,11 @@ describe('Retention and cold storage (AUD-005 to AUD-008)', () => {
     other = await setUpOrganisation(t, staff);
     const site = await createSite(org.admin, 'North Yard');
     const far = await createSite(org.admin, 'Far Yard');
-    const person = async (role: string, siteId: string) =>
+    const person = async (role: 'manager' | 'operative', siteId: string) =>
       createActiveUser(t, org.admin, {
         firstName: role,
         lastName: 'Person',
-        roleId: org.roleIds[role]!,
+        roleId: org.roleIds[role],
         siteIds: [siteId],
       });
     manager = (await person('manager', site)).client;

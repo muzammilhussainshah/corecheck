@@ -1,6 +1,10 @@
 // Plain component settings, not Component.extend(): server components import
 // this module too, where Mantine's components are client references.
-import { createTheme, type MantineColorsTuple } from '@mantine/core';
+import {
+  createTheme,
+  type CSSVariablesResolver,
+  type MantineColorsTuple,
+} from '@mantine/core';
 
 /**
  * Colours shared with the CoreStock pattern: the dark sidebar, the warm grey
@@ -10,10 +14,10 @@ export const COLORS = {
   page: '#F4F3F3',
   sidebar: '#3A3E46',
   sidebarText: '#F8FAFC',
-  sidebarMuted: '#9CA3AF',
+  sidebarMuted: '#B0B7C3',
   title: '#202939',
   body: '#4B5565',
-  muted: '#697586',
+  muted: '#5D6878',
   border: '#EEF2F6',
   borderStrong: '#E5E7EB',
   tableHead: '#F8FAFC',
@@ -41,6 +45,24 @@ const BODY_FONT =
   'var(--font-satoshi), Satoshi, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
 const HEADING_FONT =
   'var(--font-manrope), Manrope, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
+
+/**
+ * Mantine's own secondary, error and alert text colours, darkened until they
+ * read at 4.5:1 on our backgrounds (NFR-006).
+ */
+export const cssVariables: CSSVariablesResolver = () => ({
+  variables: {},
+  light: {
+    '--mantine-color-dimmed': COLORS.muted,
+    '--mantine-color-placeholder': COLORS.muted,
+    '--mantine-color-error': '#C92A2A',
+    '--mantine-color-red-text': '#C92A2A',
+    '--mantine-color-yellow-light-color': '#7A4100',
+    '--mantine-color-orange-light-color': '#8F3500',
+    '--mantine-color-green-light-color': '#1F6B2E',
+  },
+  dark: {},
+});
 
 export const theme = createTheme({
   primaryColor: 'brand',

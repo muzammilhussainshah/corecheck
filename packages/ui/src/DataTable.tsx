@@ -180,7 +180,11 @@ export function DataTable<T>({
           flex: '1 0 auto',
         }}
       >
-        <ScrollArea type="auto">
+        <ScrollArea
+          type="auto"
+          // Wide tables scroll with the arrow keys too (NFR-006).
+          viewportProps={{ tabIndex: 0 }}
+        >
           <Table
             highlightOnHover={!!onRowClick}
             highlightOnHoverColor="#F9FAFB"

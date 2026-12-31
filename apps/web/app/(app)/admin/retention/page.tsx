@@ -32,7 +32,7 @@ import { useSession } from '../../../../lib/session';
 
 /** How long finished records stay in everyday use (AUD-005). */
 export default function RetentionPage() {
-  const { can } = useSession();
+  const { me, can } = useSession();
   const allowed = can('org_settings.manage');
   const [draft, setDraft] = useState<number | null>(null);
   const [previewed] = useDebouncedValue(draft, 300);
@@ -91,7 +91,7 @@ export default function RetentionPage() {
             <Button
               // Level with the field, below its label.
               mt={24}
-              disabled={!changed || !ready}
+              disabled={!changed || !ready || me?.organisation.readOnly}
               loading={saving.isLoading}
               onClick={() =>
                 years < data.years

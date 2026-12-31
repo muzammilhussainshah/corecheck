@@ -80,7 +80,7 @@ export class DashboardService {
         `select e.action, e.summary, e.actor_name as "by", e.occurred_at as at,
                 e.after->>'restrictionReason' as "restrictionReason", p.id, p.asset_id as "assetId", p.name
            from corecheck.audit_events e
-           join corecheck.plants p on p.id::text = e.entity_id
+           join corecheck.plants p on p.id = e.entity_id::uuid
           where e.entity_type = 'plant'
             and e.action in ('plant.restricted', 'plant.returned_to_service',
                              'plant.approved', 'plant.defect_override')

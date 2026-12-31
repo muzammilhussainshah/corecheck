@@ -102,7 +102,7 @@ export default function ManageLayout({ children }: { children: ReactNode }) {
                     fontSize: 15,
                     color: active ? 'white' : COLORS.muted,
                     backgroundColor: active
-                      ? 'var(--mantine-color-brand-6)'
+                      ? 'var(--mantine-color-brand-7)'
                       : 'transparent',
                   }}
                 >

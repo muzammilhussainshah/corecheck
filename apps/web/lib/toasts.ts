@@ -87,6 +87,8 @@ export const SUCCESS_MESSAGES: Record<string, SuccessMessage> = {
   uploadUserImport: 'File checked. Review the rows below.',
   updateUserImportRow: (arg) =>
     arg.skipped ? 'Row left out.' : 'Row checked again.',
+  setRetention: 'Data retention saved.',
+  retrieveColdRecord: 'Record retrieved.',
   recordMeterReading: 'Reading saved.',
   correctMeterReading: 'Reading corrected. The original stays in the history.',
   createPocCheck: 'Check created.',

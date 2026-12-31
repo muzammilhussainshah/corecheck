@@ -132,6 +132,7 @@ export default function ColdStoragePage() {
         <Button
           size="xs"
           variant="default"
+          disabled={me?.organisation.readOnly}
           aria-label={`Retrieve ${record.ref}`}
           loading={
             retrieving.isLoading && retrieving.originalArgs?.id === record.id

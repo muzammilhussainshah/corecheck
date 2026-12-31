@@ -6,6 +6,7 @@ export * from './CodeInput';
 export * from './CredentialsCard';
 export * from './DataTable';
 export * from './DetailList';
+export * from './ErrorReporting';
 export * from './feedback';
 export * from './format';
 export * from './HeaderActions';

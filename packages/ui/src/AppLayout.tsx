@@ -13,6 +13,7 @@ import {
   Text,
   Tooltip,
   UnstyledButton,
+  VisuallyHidden,
 } from '@mantine/core';
 import { useDisclosure, useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import {
@@ -122,7 +123,7 @@ export function AppLayout({
           justifyContent: showLabels ? 'flex-start' : 'center',
           borderRadius: 12,
           backgroundColor: active
-            ? 'var(--mantine-color-brand-6)'
+            ? 'var(--mantine-color-brand-7)'
             : 'transparent',
           color: COLORS.sidebarText,
           fontWeight: active ? 600 : 500,
@@ -184,7 +185,9 @@ export function AppLayout({
             {headerActions}
             <Menu position="bottom-end" width={240} radius="md" shadow="md">
               <Menu.Target>
-                <UnstyledButton aria-label="Account menu">
+                <UnstyledButton>
+                  {/* Before the visible name, so speech control finds both. */}
+                  <VisuallyHidden>Account menu</VisuallyHidden>
                   <Group gap="xs" wrap="nowrap">
                     <Avatar
                       radius="xl"
@@ -307,7 +310,7 @@ export function AppLayout({
               fontSize: 15,
             }}
             className="cc-nav-link"
-            aria-label="Sign out"
+            aria-label="Logout"
           >
             <IconLogout size={20} stroke={1.8} />
             {showLabels && <span>Logout</span>}
