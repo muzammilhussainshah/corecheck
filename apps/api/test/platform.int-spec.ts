@@ -483,6 +483,17 @@ describe('Staff sign-in with MFA switched off (STAFF_MFA_REQUIRED=false)', () =>
     expect(body.next).toBe('done');
     expect(body.staff.mfaVerified).toBe(true);
     await agent.get('/platform/organisations').expect(200);
+
+    // The sign-in is on the staff list and in the audit trail.
+    const [row] = (await t.dataSource.query(
+      `select s.last_login_at as "lastLoginAt",
+              (select count(*)::int from corecheck.audit_events a
+                where a.entity_id = s.id::text and a.action = 'staff.login.succeeded') as logins
+         from corecheck.platform_staff s where s.email = $1`,
+      [account.email],
+    )) as [{ lastLoginAt: Date | null; logins: number }];
+    expect(row.lastLoginAt).not.toBeNull();
+    expect(row.logins).toBe(1);
   });
 
   it('still rejects a wrong password and locks after repeated failures', async () => {

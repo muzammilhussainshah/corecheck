@@ -3,7 +3,7 @@
 import { Box, Paper, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 import { COLORS } from '@corecheck/ui';
 import { ADMIN_NAV } from '../../../lib/navigation';
 import { useSession } from '../../../lib/session';
@@ -20,6 +20,17 @@ export default function ManageLayout({ children }: { children: ReactNode }) {
     (item) => !item.anyOf || canAny(...item.anyOf),
   );
   const onSection = sections.some((item) => item.href === pathname);
+
+  // On a phone the rail scrolls sideways: bring the open section into view.
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = rail.current;
+    const link = box?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!box || !link) return;
+    const offset =
+      link.getBoundingClientRect().left - box.getBoundingClientRect().left;
+    box.scrollLeft += offset - (box.clientWidth - link.offsetWidth) / 2;
+  }, [pathname, sections.length]);
   if (!onSection) return <>{children}</>;
 
   return (
@@ -51,6 +62,7 @@ export default function ManageLayout({ children }: { children: ReactNode }) {
         <style>{`@media (max-width: 62em) { .cc-manage-rail { flex-direction: row !important; flex: 1 1 100% !important; overflow-x: auto; } .cc-manage-rail a { white-space: nowrap; flex: 0 0 auto; } .cc-manage-group { display: none; } }`}</style>
         <Box
           component="nav"
+          ref={rail}
           aria-label="Manage sections"
           className="cc-manage-rail"
           p="sm"

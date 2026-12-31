@@ -4,7 +4,9 @@ import {
   Anchor,
   Box,
   Card,
+  Center,
   Group,
+  Loader,
   SegmentedControl,
   SimpleGrid,
   Stack,
@@ -17,6 +19,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import {
+  type ApiError,
   auditActionLabel,
   DASHBOARD_SECTION_LABELS,
   type DashboardFigure,
@@ -28,7 +31,7 @@ import {
   TEMPLATE_PURPOSE_LABELS,
   workloadFigures,
 } from '@corecheck/shared';
-import { COLORS, formatDateTime, Pill } from '@corecheck/ui';
+import { COLORS, ErrorAlert, formatCount, formatDateTime, Pill } from '@corecheck/ui';
 import { useDashboardQuery } from '../../lib/api';
 import { useSession } from '../../lib/session';
 
@@ -53,20 +56,22 @@ function Figure({
         display: 'block',
       }}
     >
+      <Text size="sm" c={COLORS.muted} fw={500}>
+        {label.replace('7 days', '7\u00a0days')}
+      </Text>
       <Group gap={6} wrap="nowrap">
-        {flagged && <IconAlertTriangle
-            size={16}
+        {flagged && (
+          <IconAlertTriangle
+            size={18}
             color="var(--mantine-color-red-7)"
             aria-hidden
             style={{ flexShrink: 0 }}
-          />}
-        <Text size="sm" c={COLORS.muted} fw={500}>
-          {label}
+          />
+        )}
+        <Text fz={24} fw={700} c={flagged ? 'red.8' : '#1E293B'} lh={1.3}>
+          {formatCount(value)}
         </Text>
       </Group>
-      <Text fz={24} fw={700} c={flagged ? 'red.8' : '#1E293B'} lh={1.3}>
-        {value}
-      </Text>
     </UnstyledButton>
   );
 }
@@ -157,14 +162,17 @@ function Workload({ data }: { data: DashboardSummary }) {
                 {figures.map((figure) => {
                   const flagged = figure.alert && figure.value > 0;
                   return (
-                    <Table.Td key={figure.label}>
+                    <Table.Td
+                      key={figure.label}
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
                       <Anchor
                         component={Link}
                         href={figure.href}
                         size="sm"
                         fw={flagged ? 700 : 500}
                         c={flagged ? 'red.8' : undefined}
-                        aria-label={`${row.name}, ${figure.label}: ${figure.value}`}
+                        aria-label={`${row.name}, ${figure.label}: ${formatCount(figure.value)}`}
                       >
                         {flagged && (
                           <IconAlertTriangle
@@ -173,7 +181,7 @@ function Workload({ data }: { data: DashboardSummary }) {
                             style={{ verticalAlign: '-2px', marginRight: 4 }}
                           />
                         )}
-                        {figure.value}
+                        {formatCount(figure.value)}
                       </Anchor>
                     </Table.Td>
                   );
@@ -204,10 +212,22 @@ const ORDER: Record<'personal' | 'managing', DashboardSection[]> = {
  */
 export function WorkDashboard() {
   const { me, canAny } = useSession();
-  const { data } = useDashboardQuery(undefined, {
-    skip: !canAny('plant.view', 'checks.view', 'defects.view', 'documents.view'),
-  });
-  if (!data || !me) return null;
+  const allowed = canAny(
+    'plant.view',
+    'checks.view',
+    'defects.view',
+    'documents.view',
+  );
+  const { data, error } = useDashboardQuery(undefined, { skip: !allowed });
+  if (!allowed || !me) return null;
+  if (!data)
+    return error ? (
+      <ErrorAlert error={error as ApiError} />
+    ) : (
+      <Center py="xl">
+        <Loader aria-label="Loading your dashboard" />
+      </Center>
+    );
   const tz = me.organisation.timeZone;
   const { checks, plant } = data;
   const figures = dashboardFigures(data);

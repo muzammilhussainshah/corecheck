@@ -219,3 +219,4 @@ Reports pehle kyunke sab se bara hissa hai aur operational audit ka export aur c
 - 2026-12-29: App local temporary database par 5 roles se dekhi; faisle, banawat aur tarteeb likhi. Phase 0 mila (npm audit).
 - 2026-12-29: Phase 0: dependency updates, CI, local database, test exit code. API 286, mobile 23, shared 36 tests pass; web aur admin build pass.
 - 2026-12-31: Retention, cold storage, PDF check, error reporting, accessibility, speed, browser tests, guides aur handover doc. Baqi: UAT, stores, production, accounts.
+- 2026-12-31: Cross-check. Kami mili aur bani: Manage > Organisation page (NAV-003); MFA band hone par staff ka sign-in audit aur "Last sign-in" mein nahi aata tha. UI: tables, buttons, read-only forms, phone ka Manage menu, 404 page, dashboard loading/error, login ki tasveer ab CoreCheck ki.

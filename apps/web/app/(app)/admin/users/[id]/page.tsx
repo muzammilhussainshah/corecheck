@@ -166,6 +166,7 @@ function AccessCard({ user }: { user: UserDetail }) {
           />
           <MultiSelect
             label="Sites"
+            placeholder={form.values.siteIds.length ? undefined : 'No sites'}
             data={scope.sites}
             disabled={!canAssignScope}
             searchable
@@ -173,6 +174,7 @@ function AccessCard({ user }: { user: UserDetail }) {
           />
           <MultiSelect
             label="Teams"
+            placeholder={form.values.teamIds.length ? undefined : 'No teams'}
             data={scope.teams}
             disabled={!canAssignScope}
             searchable
@@ -180,6 +182,9 @@ function AccessCard({ user }: { user: UserDetail }) {
           />
           <MultiSelect
             label="Disciplines"
+            placeholder={
+              form.values.disciplineIds.length ? undefined : 'No disciplines'
+            }
             data={scope.disciplines}
             disabled={!canAssignScope}
             searchable

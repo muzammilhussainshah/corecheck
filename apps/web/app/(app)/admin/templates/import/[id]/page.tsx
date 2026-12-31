@@ -168,6 +168,7 @@ export default function TemplateImportDetailPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[
           { label: 'Templates', href: '/admin/templates' },
           { label: 'Import', href: '/admin/templates/import' },

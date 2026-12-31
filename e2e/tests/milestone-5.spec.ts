@@ -16,12 +16,14 @@ const signIn = async (
 };
 
 const shown = async (page: Page): Promise<number> => {
-  const summary = page.getByText(/^Showing \d+ to \d+ of \d+/);
+  const summary = page.getByText(/^Showing [\d,]+ to [\d,]+ of [\d,]+/);
   // An empty list says so in a heading of its own.
   const empty = page.getByRole('heading', { level: 4, name: /^(No|Nothing)/ });
   await expect(summary.or(empty).first()).toBeVisible();
   if (!(await summary.count())) return 0;
-  return Number(/of (\d+)/.exec(await summary.innerText())![1]);
+  return Number(
+    /of ([\d,]+)/.exec(await summary.innerText())![1]!.replaceAll(',', ''),
+  );
 };
 
 /** Needs the demo data (`npm run seed:demo -w @corecheck/api`). */

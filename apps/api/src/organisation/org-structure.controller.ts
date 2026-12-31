@@ -8,6 +8,7 @@ import {
   createTeamSchema,
   type Discipline,
   listStructureQuerySchema,
+  type OrganisationProfile,
   type Site,
   type Team,
   updateAreaSchema,
@@ -29,6 +30,13 @@ const MANAGE = 'org_structure.manage';
 @Controller()
 export class OrgStructureController {
   constructor(private readonly structure: OrgStructureService) {}
+
+  /** The organisation's own record; CoreCheck staff change it (IAD-002). */
+  @Get('organisation')
+  @RequirePermissions('org_settings.manage')
+  organisation(): Promise<OrganisationProfile> {
+    return this.structure.organisation();
+  }
 
   // ------------------------------------------------------------------ sites
 

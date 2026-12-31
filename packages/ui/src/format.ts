@@ -67,6 +67,10 @@ export const formatDateTime = (
   return `${day} ${MONTHS[month - 1]} ${year}, ${time}`;
 };
 
+/** "31,589". */
+export const formatCount = (value: number): string =>
+  value.toLocaleString('en-GB');
+
 /** "1.4 MB". */
 export const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;

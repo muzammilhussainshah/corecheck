@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { IconFilter, IconSearch, IconX } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { formatCount } from './format';
 import { COLORS } from './theme';
 
 /**
@@ -307,7 +308,7 @@ export const StatCard = ({
       </Text>
       {typeof value === 'string' || typeof value === 'number' ? (
         <Text fz={24} fw={700} c="#1E293B" lh={1.2}>
-          {value}
+          {typeof value === 'number' ? formatCount(value) : value}
         </Text>
       ) : (
         <Box fz={22} fw={700} c="#1E293B" lh={1.35}>

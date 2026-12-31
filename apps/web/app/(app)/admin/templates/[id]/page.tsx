@@ -670,7 +670,7 @@ function TemplateEditor({ template }: { template: CheckTemplateDetail }) {
               description={
                 purpose === 'reception'
                   ? undefined
-                  : 'Separate approval needs a reviewer to approve a submitted check (TMP-011). Schedules can still ask for approval of their own.'
+                  : 'Separate approval needs a reviewer to approve a submitted check. Schedules can still ask for approval of their own.'
               }
               allowDeselect={false}
               disabled={readOnly}
@@ -787,7 +787,7 @@ function TemplateEditor({ template }: { template: CheckTemplateDetail }) {
           <Text size="sm" c="dimmed" mb="md">
             Leave a list empty for no limit. Plant must match the types and
             categories; people must be one of the users, or in one of the
-            teams or disciplines (TMP-008).
+            teams or disciplines.
           </Text>
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <MultiSelect

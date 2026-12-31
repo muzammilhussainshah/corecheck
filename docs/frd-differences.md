@@ -13,4 +13,6 @@ listed.
 | AUD-003 audit export | Excel and CSV, not PDF | Before and after values do not fit a page | |
 | DFW-011 reopening a Defect | Managers and Admins only | Appendix C, which the text contradicts | |
 | Appendix B plant types on a template | Left empty means every plant type | Safer than a template that silently applies to none | |
+| AUD-005 retention period | Counted from when a record was finished (completed, closed, archived or replaced), not from when it was first saved | A Defect open for years would otherwise leave the lists the day it closed | |
+| ADM-002 organisation settings | Admins see the organisation's details, time zone and licence; CoreCheck staff change them | IAD-002 has CoreCheck staff set them | |
 | AUD-006 cold storage | Old records are marked and set aside in the same database | Keeps their history, files and links whole | |

@@ -100,14 +100,14 @@ export const CodeInput = ({
         <Group justify="flex-end" mt={14}>
           <UnstyledButton
             onClick={() => setShown((value) => !value)}
-            aria-pressed={shown}
+            aria-label={`${shown ? 'Hide' : 'Show'} ${label}`}
             fz="sm"
             fw={500}
             c={COLORS.muted}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             {shown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
-            {shown ? `Hide ${label}` : `Show ${label}`}
+            {shown ? 'Hide' : 'Show'}
           </UnstyledButton>
         </Group>
       )}

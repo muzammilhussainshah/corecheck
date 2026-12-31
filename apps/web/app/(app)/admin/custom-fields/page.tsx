@@ -1,6 +1,6 @@
 'use client';
 
-import { Stack, Text } from '@mantine/core';
+import { Box, Text } from '@mantine/core';
 import {
   CUSTOM_FIELD_TYPE_LABELS,
   CUSTOM_FIELD_TYPES,
@@ -15,7 +15,7 @@ import {
 
 export default function CustomFieldsPage() {
   return (
-    <Stack gap="lg">
+    <Box>
       <ConfigListPage
         kind="custom-fields"
         title="Custom fields"
@@ -99,7 +99,9 @@ export default function CustomFieldsPage() {
           },
         ]}
       />
-      <RequiredPlantDetails />
-    </Stack>
+      <Box mt="lg">
+        <RequiredPlantDetails />
+      </Box>
+    </Box>
   );
 }

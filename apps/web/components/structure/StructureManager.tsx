@@ -37,6 +37,10 @@ import {
 import { useOpenFromQuery } from '../../lib/useOpenFromQuery';
 import { AppPageHeader } from '../AppPageHeader';
 
+/** "Plant type" as "plant types", "Category" as "categories". */
+const plural = (noun: string): string =>
+  `${noun.toLowerCase()}s`.replace(/([^aeiou])ys$/, '$1ies');
+
 export interface StructureItem {
   id: string;
   name: string;
@@ -319,7 +323,7 @@ export function StructureManager<T extends StructureItem>(props: Props<T>) {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder={`Search ${noun.toLowerCase()}s`}
+              placeholder={`Search ${plural(noun)}`}
             />
             <Switch
               label="Show archived"
@@ -341,7 +345,7 @@ export function StructureManager<T extends StructureItem>(props: Props<T>) {
             loading={props.loading}
             empty={
               <EmptyState
-                title={`No ${noun.toLowerCase()}s yet`}
+                title={`No ${plural(noun)} yet`}
                 action={
                   <Button onClick={() => open('new')}>
                     Add {noun.toLowerCase()}

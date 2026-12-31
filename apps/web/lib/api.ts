@@ -26,6 +26,7 @@ import {
   type NotificationRule,
   type NotificationRuleInput,
   type NotificationSettings,
+  type OrganisationProfile,
   type ListUsersQuery,
   type LoginResponse,
   type MeResponse,
@@ -1144,6 +1145,10 @@ export const api = createApi({
       providesTags: ['Audit'],
     }),
 
+    organisation: build.query<OrganisationProfile, void>({
+      query: () => ({ url: '/organisation' }),
+    }),
+
     // ------------------------------------------ retention and cold storage
     retention: build.query<RetentionSettings, { years?: number }>({
       query: (params) => ({
@@ -1309,6 +1314,7 @@ export const {
   useRecordMeterReadingMutation,
   useCorrectMeterReadingMutation,
   useAuditEventsQuery,
+  useOrganisationQuery,
   useRetentionQuery,
   useSetRetentionMutation,
   useColdStorageQuery,

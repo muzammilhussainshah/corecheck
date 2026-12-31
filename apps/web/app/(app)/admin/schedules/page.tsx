@@ -479,12 +479,12 @@ export default function SchedulesPage() {
       width: 170,
       render: (item) =>
         item.openCheck ? (
-          <Group gap={6} wrap="nowrap">
-            <Anchor component={Link} href={`/checks/${item.openCheck.id}`} size="sm">
+          <Stack gap={4} align="flex-start">
+            <Anchor component={Link} href={`/checks/${item.openCheck.id}`} size="sm" style={{ whiteSpace: 'nowrap' }}>
               {item.openCheck.ref}
             </Anchor>
             <CheckStatusBadge status={item.openCheck.status} />
-          </Group>
+          </Stack>
         ) : (
           <Text size="sm">
             {item.state === 'active' ? `Due ${formatDate(item.nextDueOn, tz)}` : '—'}

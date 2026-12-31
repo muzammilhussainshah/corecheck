@@ -21,7 +21,7 @@ export function RequiredPlantDetails() {
   const required = draft ?? data?.requiredFields ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder>
       <Stack gap="sm">
         <div>
           <Text fw={600} c={COLORS.title}>

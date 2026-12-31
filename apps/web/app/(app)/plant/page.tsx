@@ -448,7 +448,7 @@ export default function PlantRegisterPage() {
                 setSearch(value);
                 setPage(1);
               }}
-              placeholder="Search ID, number, serial, name, make or model"
+              placeholder="Search ID, number, name or make"
               label="Search plant"
             />
             <FilterButton

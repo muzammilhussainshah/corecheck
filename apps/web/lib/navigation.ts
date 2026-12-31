@@ -1,5 +1,6 @@
 import {
   IconAlertTriangle,
+  IconBuilding,
   IconBuildingFactory2,
   IconBell,
   IconBuildingStore,
@@ -72,6 +73,13 @@ export const MAIN_NAV: NavItem[] = [
 ];
 
 export const ADMIN_NAV: NavItem[] = [
+  {
+    label: 'Organisation',
+    href: '/admin/organisation',
+    icon: IconBuilding,
+    anyOf: ['org_settings.manage'],
+    group: 'Organisation',
+  },
   {
     label: 'Users',
     href: '/admin/users',

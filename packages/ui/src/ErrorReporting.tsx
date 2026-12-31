@@ -4,6 +4,9 @@ import { Button, Center, Stack, Text, Title } from '@mantine/core';
 import { useEffect } from 'react';
 import { createErrorReporter } from '@corecheck/shared';
 
+// Next puts the value in at build time; this package has no Node types.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** Sends unexpected browser errors to Sentry when a DSN is set (NFR-008). */
 export const ErrorReporting = ({
   app,
@@ -41,6 +44,21 @@ export const PageFailed = ({ onRetry }: { onRetry: () => void }) => (
         Nothing you saved is lost. Try again, or open another page.
       </Text>
       <Button onClick={onRetry}>Try again</Button>
+    </Stack>
+  </Center>
+);
+
+/** Shown for an address that leads nowhere. */
+export const PageMissing = () => (
+  <Center mih="60vh" p="md">
+    <Stack align="center" gap="sm">
+      <Title order={2}>Page not found</Title>
+      <Text c="dimmed" ta="center">
+        The address may be mistyped, or the page may have moved.
+      </Text>
+      <Button component="a" href="/">
+        Go to the home page
+      </Button>
     </Stack>
   </Center>
 );

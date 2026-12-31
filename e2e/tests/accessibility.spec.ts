@@ -65,6 +65,7 @@ const PAGES = [
   '/admin/notifications',
   '/admin/audit',
   '/admin/notification-history',
+  '/admin/organisation',
   '/admin/retention',
   '/admin/cold-storage',
   '/profile',

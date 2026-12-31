@@ -56,6 +56,7 @@ import {
   DetailList,
   EmptyState,
   ErrorAlert,
+  formatCount,
   formatDate,
   formatDateTime,
   showApiErrors,
@@ -662,7 +663,7 @@ export default function PlantProfilePage() {
           <Tabs.Tab value="meters">Meter readings</Tabs.Tab>
           <Tabs.Tab value="checks">Checks</Tabs.Tab>
           <Tabs.Tab value="defects">
-            Defects{plant.openDefects ? ` (${plant.openDefects})` : ''}
+            Defects{plant.openDefects ? ` (${formatCount(plant.openDefects)})` : ''}
           </Tabs.Tab>
           <Tabs.Tab value="history">History</Tabs.Tab>
         </Tabs.List>

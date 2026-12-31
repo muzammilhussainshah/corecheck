@@ -511,6 +511,21 @@ export interface OrganisationDetail extends OrganisationSummary {
   usage: OrganisationUsage;
 }
 
+/** What an organisation's own Admin sees of it (NAV-003, ADM-002). */
+export type OrganisationProfile = Pick<
+  OrganisationDetail,
+  | 'name'
+  | 'industry'
+  | 'contactName'
+  | 'contactEmail'
+  | 'contactPhone'
+  | 'address'
+  | 'country'
+  | 'timeZone'
+  | 'startsOn'
+  | 'expiresOn'
+>;
+
 export interface OrganisationAdmin {
   id: string;
   firstName: string;

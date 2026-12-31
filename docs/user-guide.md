@@ -105,6 +105,9 @@ An active user needs a free licensed seat. Inactive users do not use one.
 **Changing a template.** Published versions never change. Edit makes a new
 draft; checks already done keep the version they were done on.
 
+**Organisation.** Manage > **Organisation** shows your organisation's details,
+time zone, licence dates and seats. CoreCheck changes them for you.
+
 **Data retention.** Manage > **Data retention** sets how long finished records
 stay in everyday lists: 2 years unless you change it, from 1 to 10. After that
 they move to cold storage. Nothing is deleted. Before you shorten the period

@@ -1,4 +1,12 @@
-import { Anchor, Box, Group, Stack, Text, Title } from '@mantine/core';
+import {
+  Anchor,
+  Box,
+  Group,
+  type MantineSpacing,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { IconChevronsRight } from '@tabler/icons-react';
 import { Fragment, type ReactNode } from 'react';
 import { COLORS } from './theme';
@@ -19,6 +27,7 @@ export const PageHeader = ({
   actions,
   crumbs,
   renderLink,
+  mb = 'lg',
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -26,8 +35,10 @@ export const PageHeader = ({
   crumbs?: Crumb[];
   /** Router-aware link renderer from the host app. */
   renderLink?: (href: string, label: string) => ReactNode;
+  /** 0 inside a Stack, which already spaces its items. */
+  mb?: MantineSpacing;
 }) => (
-  <Stack gap="sm" mb="lg">
+  <Stack gap="sm" mb={mb}>
     {crumbs && crumbs.length > 0 && (
       <Group gap={4} wrap="wrap" component="nav" aria-label="Breadcrumb">
         {crumbs.map((crumb, index) => {
@@ -63,7 +74,9 @@ export const PageHeader = ({
       </Group>
     )}
     <Group justify="space-between" align="center" wrap="wrap" gap="md">
-      <Stack gap={4} style={{ minWidth: 0 }}>
+      {/* A long explanation wraps beside the actions rather than pushing them
+          onto a line of their own; on a phone they go below. */}
+      <Stack gap={4} style={{ flex: '1 1 300px', minWidth: 0 }}>
         <Title order={2} fz={{ base: 22, sm: 24 }} c={COLORS.title} lh={1.3}>
           {title}
         </Title>

@@ -82,6 +82,7 @@ export default function PlantImportPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[{ label: 'Plant', href: '/plant' }, { label: 'Import' }]}
         title="Import plant"
         description="Add new plant from a spreadsheet. Nothing is created until you have checked the rows."
@@ -93,7 +94,7 @@ export default function PlantImportPage() {
         />
       ) : (
         <>
-          <Card withBorder radius="md" padding="lg">
+          <Card withBorder>
             <Stack gap="md">
               <Text size="sm" c="dimmed">
                 Excel or CSV, up to {PLANT_IMPORT_MAX_ROWS} rows and 5 MB. The

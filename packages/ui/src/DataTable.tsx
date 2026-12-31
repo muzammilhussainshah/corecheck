@@ -21,6 +21,7 @@ import {
   IconSelector,
 } from '@tabler/icons-react';
 import { type ReactNode, useState } from 'react';
+import { formatCount } from './format';
 import { COLORS } from './theme';
 
 export interface Column<T> {
@@ -168,6 +169,10 @@ export function DataTable<T>({
   const first = (pagination.page - 1) * pagination.pageSize + 1;
   const last = Math.min(pagination.total, first + pageRows.length - 1);
 
+  // Where other columns ask for a width, the one that does not (the name)
+  // would be squeezed to a word per line.
+  const sized = columns.some((column) => column.width !== undefined);
+
   return (
     <>
       <Box
@@ -200,6 +205,7 @@ export function DataTable<T>({
                     key={column.key}
                     ta={column.align}
                     w={column.width}
+                    miw={sized && !column.width ? 180 : undefined}
                     aria-sort={
                       sort && column.sortField === sort.field
                         ? sort.order === 'asc'
@@ -240,7 +246,8 @@ export function DataTable<T>({
       >
         <Group gap="lg" wrap="wrap">
           <Text size="sm" c={COLORS.muted} fw={500}>
-            Showing {first} to {last} of {pagination.total}
+            Showing {formatCount(first)} to {formatCount(last)} of{' '}
+            {formatCount(pagination.total)}
           </Text>
           {pagination.onPageSizeChange &&
             pagination.total > PAGE_SIZE_OPTIONS[0]! && (

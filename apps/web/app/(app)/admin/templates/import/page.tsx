@@ -71,6 +71,7 @@ export default function TemplateImportPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[
           { label: 'Templates', href: '/admin/templates' },
           { label: 'Import' },
@@ -85,7 +86,7 @@ export default function TemplateImportPage() {
         />
       ) : (
         <>
-          <Card withBorder radius="md" padding="lg">
+          <Card withBorder>
             <Stack gap="md">
               <Text size="sm" c="dimmed">
                 Excel or CSV, up to {TEMPLATE_IMPORT_MAX_ROWS} rows and 5 MB.

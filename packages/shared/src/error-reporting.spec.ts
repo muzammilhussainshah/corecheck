@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createErrorReporter, parseDsn, scrubMessage } from './error-reporting';
+import { createErrorReporter, parseDsn, scrubMessage } from './error-reporting.js';
 
 const DSN = 'https://abc123@o1.ingest.de.sentry.io/42';
 

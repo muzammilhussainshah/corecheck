@@ -263,6 +263,7 @@ export default function UserImportDetailPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[
           { label: 'Users', href: '/admin/users' },
           { label: 'Import', href: '/admin/users/import' },

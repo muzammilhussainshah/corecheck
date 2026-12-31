@@ -9,6 +9,7 @@ import type {
   createSiteSchema,
   createTeamSchema,
   Discipline,
+  OrganisationProfile,
   Site,
   Team,
   updateSiteSchema,
@@ -63,6 +64,18 @@ export class OrgStructureService {
 
   private get db(): EntityManager {
     return this.tenantDb.manager;
+  }
+
+  async organisation(): Promise<OrganisationProfile> {
+    const [row] = (await this.db.query(
+      `select name, industry, contact_name as "contactName",
+              contact_email as "contactEmail", contact_phone as "contactPhone",
+              address, country, time_zone as "timeZone",
+              starts_on::text as "startsOn", expires_on::text as "expiresOn"
+         from corecheck.organisations where id = corecheck.current_org_id()`,
+    )) as OrganisationProfile[];
+    if (!row) throw notFound('Organisation');
+    return row;
   }
 
   // ------------------------------------------------------------------ sites

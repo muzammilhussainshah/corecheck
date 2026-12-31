@@ -93,9 +93,8 @@ export default function NewUserPage() {
     <>
       <AppPageHeader
         crumbs={[
-          { label: 'Dashboard', href: '/' },
-          { label: 'Manage', href: '/admin/users' },
-          { label: 'Add New' },
+          { label: 'Users', href: '/admin/users' },
+          { label: 'Add user' },
         ]}
         title={created ? 'User created' : 'New user'}
         description={

@@ -117,6 +117,21 @@ export class StaffAuthService {
           { failedLoginAttempts: 0 },
         );
         const session = await this.sessions.create(manager, staff.id, info);
+        // With a second factor the sign-in counts once that is verified.
+        if (!this.config.STAFF_MFA_REQUIRED) {
+          await manager.update(
+            PlatformStaffEntity,
+            { id: staff.id },
+            { lastLoginAt: this.clock.now() },
+          );
+          await this.record(
+            manager,
+            { staffId: staff.id, name: staff.name },
+            'staff.login.succeeded',
+            'Signed in to the admin portal',
+            info,
+          );
+        }
         return { ok: true, value: { ...session, staff } };
       },
     );

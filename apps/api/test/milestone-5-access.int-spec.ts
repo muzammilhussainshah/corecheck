@@ -9,6 +9,7 @@ import {
   type UserImportDetail,
 } from '@corecheck/shared';
 import {
+  createActiveUser,
   createSite,
   createStaffAccount,
   type OrganisationFixture,
@@ -165,6 +166,27 @@ describe('Milestone 5 screens: tenant isolation and expired organisations', () =
         .expect(200);
       expect(String(csv.text)).not.toContain(theirs.marker);
     }
+  });
+
+  it("shows an Admin their own organisation's details, and nobody else (NAV-003, NFR-001)", async () => {
+    for (const org of [mine, theirs]) {
+      const [row] = (await t.dataSource.query(
+        `select name, time_zone as "timeZone" from corecheck.organisations where id = $1`,
+        [org.orgId],
+      )) as [{ name: string; timeZone: string }];
+      const { body } = await org.admin.get('/organisation').expect(200);
+      expect(body).toMatchObject(row);
+      expect(body).not.toHaveProperty('id');
+    }
+    const manager = await createActiveUser(t, mine.admin, {
+      firstName: 'Mel',
+      lastName: 'Manager',
+      roleId: mine.roleIds.manager,
+      siteIds: [],
+      teamIds: [],
+      disciplineIds: [],
+    });
+    await manager.client.get('/organisation').expect(403);
   });
 
   it('lets an expired organisation view and export, but not import, retrieve or change settings (IAD-007)', async () => {

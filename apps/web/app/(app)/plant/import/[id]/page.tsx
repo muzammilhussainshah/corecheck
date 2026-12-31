@@ -229,6 +229,7 @@ export default function PlantImportDetailPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[
           { label: 'Plant', href: '/plant' },
           { label: 'Import', href: '/plant/import' },

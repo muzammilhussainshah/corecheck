@@ -90,7 +90,7 @@ export default function RetentionPage() {
             />
             <Button
               // Level with the field, below its label.
-              mt={24}
+              mt={{ base: 0, xs: 24 }}
               disabled={!changed || !ready || me?.organisation.readOnly}
               loading={saving.isLoading}
               onClick={() =>
@@ -107,28 +107,30 @@ export default function RetentionPage() {
               Save
             </Button>
           </Group>
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Records</Table.Th>
-                <Table.Th ta="right">Move at the next run</Table.Th>
-                <Table.Th ta="right">In cold storage</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {COLD_KINDS.map((kind) => (
-                <Table.Tr key={kind}>
-                  <Table.Td>{COLD_KIND_LABELS[kind]}</Table.Td>
-                  <Table.Td ta="right">
-                    {data.due[kind].toLocaleString('en-GB')}
-                  </Table.Td>
-                  <Table.Td ta="right">
-                    {data.stored[kind].toLocaleString('en-GB')}
-                  </Table.Td>
+          <Table.ScrollContainer minWidth={420}>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Records</Table.Th>
+                  <Table.Th ta="right">Move at the next run</Table.Th>
+                  <Table.Th ta="right">In cold storage</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {COLD_KINDS.map((kind) => (
+                  <Table.Tr key={kind}>
+                    <Table.Td>{COLD_KIND_LABELS[kind]}</Table.Td>
+                    <Table.Td ta="right">
+                      {data.due[kind].toLocaleString('en-GB')}
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      {data.stored[kind].toLocaleString('en-GB')}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
           <Alert color="gray">
             <Text size="sm">
               Open checks and Defects, plant in use and its current documents

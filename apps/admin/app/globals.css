@@ -8,3 +8,30 @@
 @layer theme, base, mantine, components, utilities;
 
 @import 'tailwindcss';
+
+/*
+ * Read-only forms (a standard role, a published template) are there to be
+ * read, so their text keeps its contrast; the grey field still shows that it
+ * cannot be changed.
+ */
+@layer components {
+  .mantine-Input-input:disabled,
+  .mantine-Input-input[data-disabled] {
+    opacity: 1;
+    background-color: #f4f6f8;
+    color: #4b5565;
+  }
+
+  .mantine-Input-input:disabled::placeholder {
+    color: #5d6878;
+  }
+
+  .mantine-Checkbox-label[data-disabled],
+  .mantine-Switch-label[data-disabled] {
+    color: #4b5565;
+  }
+
+  .mantine-Checkbox-input:disabled + .mantine-Checkbox-icon {
+    color: #4b5565;
+  }
+}

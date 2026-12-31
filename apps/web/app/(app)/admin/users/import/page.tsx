@@ -80,6 +80,7 @@ export default function UserImportPage() {
   return (
     <Stack gap="lg">
       <AppPageHeader
+        mb={0}
         crumbs={[{ label: 'Users', href: '/admin/users' }, { label: 'Import' }]}
         title="Import users"
         description="Add new users from a spreadsheet. Nobody is added until you have checked the rows."
@@ -91,7 +92,7 @@ export default function UserImportPage() {
         />
       ) : (
         <>
-          <Card withBorder radius="md" padding="lg">
+          <Card withBorder>
             <Stack gap="md">
               <Text size="sm" c="dimmed">
                 Excel or CSV, up to {USER_IMPORT_MAX_ROWS} users and 5 MB. The

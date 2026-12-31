@@ -25,6 +25,8 @@ export const DetailList = ({
       gridTemplateColumns: `minmax(110px, ${labelWidth}px) minmax(0, 1fr)`,
       columnGap: 'var(--mantine-spacing-md)',
       rowGap: 'var(--mantine-spacing-sm)',
+      // Lists side by side keep the same row spacing whatever their length.
+      alignContent: 'start',
     }}
   >
     {items.map((item) => (

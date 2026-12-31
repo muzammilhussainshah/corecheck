@@ -90,6 +90,7 @@ export function NewCheckModal({
         ) : (
           <Select
             label="Plant"
+            placeholder="Select plant"
             required
             searchable
             searchValue={search}
@@ -107,6 +108,7 @@ export function NewCheckModal({
         )}
         <Select
           label="Template"
+          placeholder="Select template"
           required
           searchable
           data={usable.map((item) => ({
