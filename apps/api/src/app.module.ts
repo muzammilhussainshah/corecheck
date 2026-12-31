@@ -20,6 +20,7 @@ import { TemplatesModule } from './templates/templates.module.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { PocModule } from './poc/poc.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { RetentionModule } from './retention/retention.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module.js';
     TemplatesModule,
     ChecksModule,
     ReportsModule,
+    RetentionModule,
     PocModule,
   ],
   providers: [

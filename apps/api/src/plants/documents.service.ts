@@ -16,8 +16,15 @@ import {
 import { AuditService, userActor } from '../audit/audit.service.js';
 import { type CustomerAuth, fullName } from '../auth/auth-context.js';
 import { Clock } from '../common/clock.js';
+import { ensureNotCold } from '../common/cold-storage.js';
 import { checkDocumentFile } from '../common/document-file.js';
-import { conflict, fieldError, forbidden, notFound } from '../common/errors.js';
+import {
+  AppException,
+  conflict,
+  fieldError,
+  forbidden,
+  notFound,
+} from '../common/errors.js';
 import { escapeLike, SqlParams } from '../common/sql.js';
 import { StorageService } from '../common/storage.service.js';
 import {
@@ -193,6 +200,7 @@ export class DocumentsService {
       documentId: document.id,
     });
     if (!version) throw notFound('Document');
+    ensureNotCold(auth, version);
     return {
       body: await this.storage.get(version.storagePath),
       contentType: version.contentType,
@@ -416,7 +424,12 @@ export class DocumentsService {
         document,
         plant: await this.plants.loadVisible(auth, document.plantId),
       };
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof AppException &&
+        error.code === ERROR_CODES.RECORD_IN_COLD_STORAGE
+      )
+        throw error;
       throw notFound('Document');
     }
   }
@@ -529,6 +542,7 @@ export class DocumentsService {
     );
     const toVersion = (v: PlantDocumentVersionEntity): DocumentVersion => ({
       id: v.id,
+      coldStoredAt: v.coldStoredAt?.toISOString() ?? null,
       version: v.version,
       reference: v.reference,
       issuedOn: v.issuedOn,

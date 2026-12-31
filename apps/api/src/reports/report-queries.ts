@@ -162,8 +162,9 @@ const VERIFICATION_SQL = `
        when vc.status = 'returned' then 'Returned'
        else 'In progress' end`;
 
+// Records in cold storage are listed there, not in reports (AUD-006).
 const CHECK_TABLES = `corecheck.checks c
-  join corecheck.plants p on p.id = c.plant_id ${PLANT_JOINS}
+  join corecheck.plants p on p.id = c.plant_id and c.cold_stored_at is null ${PLANT_JOINS}
   join corecheck.check_template_versions v on v.id = c.template_version_id
   join corecheck.check_templates tp on tp.id = v.template_id
   left join corecheck.users au on au.id = c.assignee_user_id
@@ -261,7 +262,7 @@ const WAITING_COLUMN: ReportColumn = {
 };
 
 const DEFECT_TABLES = `corecheck.defects d
-  join corecheck.plants p on p.id = d.plant_id ${PLANT_JOINS}
+  join corecheck.plants p on p.id = d.plant_id and d.cold_stored_at is null ${PLANT_JOINS}
   left join corecheck.checks sc on sc.id = d.check_id
   left join corecheck.checks vc on vc.id = d.verification_check_id
   left join corecheck.users ru on ru.id = d.raised_by
@@ -336,6 +337,7 @@ const CLOSED_COLUMNS: ReportColumn[] = [
 const DOCUMENT_TABLES = `corecheck.plant_documents d
   join corecheck.plant_document_states ds on ds.document_id = d.id
   join corecheck.plant_document_versions dv on dv.id = d.current_version_id
+    and dv.cold_stored_at is null
   join corecheck.document_types dt on dt.id = d.document_type_id
   join corecheck.plants p on p.id = d.plant_id ${PLANT_JOINS}
   left join corecheck.users uu on uu.id = dv.uploaded_by
@@ -408,6 +410,7 @@ const HISTORY = `(
     join corecheck.check_templates tp on tp.id = v.template_id
     left join corecheck.users su on su.id = c.submitted_by
    where c.submitted_at is not null and c.status <> 'cancelled'
+     and c.cold_stored_at is null
      and tp.purpose in ('technical', 'maintenance', 'defect_verification')
   union all
   select 'event-' || e.id, 'defect', d.id, d.plant_id, e.occurred_at, 'defect',
@@ -418,7 +421,7 @@ const HISTORY = `(
                        else 'Closed' end
     from corecheck.audit_events e
     join corecheck.defects d on d.id::text = e.entity_id
-   where e.entity_type = 'defect'
+   where e.entity_type = 'defect' and d.cold_stored_at is null
      and e.action in ('defect.raised', 'defect.work_recorded', 'defect.closed', 'defect.reopened')
   union all
   select 'event-' || e.id, 'plant_history', pl.id, pl.id, e.occurred_at, 'service',
@@ -447,7 +450,7 @@ export const REPORT_SOURCES: Record<ReportKey, ReportSource> = {
   'plant-register': {
     kind: 'plant',
     id: 'p.id',
-    from: `corecheck.plants p ${PLANT_JOINS}
+    from: `(select * from corecheck.plants where cold_stored_at is null) p ${PLANT_JOINS}
       join corecheck.plant_companies co on co.id = p.company_id
       left join corecheck.plant_categories ca on ca.id = p.category_id`,
     date: (ctx) => localDate('p.created_at', ctx),
@@ -500,7 +503,7 @@ export const REPORT_SOURCES: Record<ReportKey, ReportSource> = {
     kind: 'plant_reception',
     id: 'coalesce(rc.id, p.id)',
     recordId: 'p.id',
-    from: `corecheck.plants p ${PLANT_JOINS}
+    from: `(select * from corecheck.plants where cold_stored_at is null) p ${PLANT_JOINS}
       left join corecheck.reception_checks rc on rc.plant_id = p.id
       left join corecheck.check_template_versions v on v.id = rc.template_version_id
       left join corecheck.check_templates tp on tp.id = v.template_id
@@ -567,7 +570,7 @@ export const REPORT_SOURCES: Record<ReportKey, ReportSource> = {
     id: 'h.id',
     recordId: 'p.id',
     from: `${STATUS_CHANGES} h
-      join corecheck.plants p on p.id = h.plant_id ${PLANT_JOINS}`,
+      join corecheck.plants p on p.id = h.plant_id and p.cold_stored_at is null ${PLANT_JOINS}`,
     date: (ctx) => localDate('h.at', ctx),
     orderBy: () => 'p.asset_id, p.id, h.at desc, h.id desc',
     columns: [
@@ -595,7 +598,7 @@ export const REPORT_SOURCES: Record<ReportKey, ReportSource> = {
     id: 'h.id',
     recordId: 'h.record_id',
     from: `${HISTORY} h
-      join corecheck.plants p on p.id = h.plant_id ${PLANT_JOINS}`,
+      join corecheck.plants p on p.id = h.plant_id and p.cold_stored_at is null ${PLANT_JOINS}`,
     date: (ctx) => localDate('h.at', ctx),
     filters: { activity: equals('h.activity') },
     orderBy: () => 'h.at desc, h.id desc',
@@ -976,7 +979,7 @@ export const REPORT_SOURCES: Record<ReportKey, ReportSource> = {
     id: `p.id || ':' || rs.document_type_id`,
     recordId: 'p.id',
     from: `corecheck.plant_requirement_states rs
-      join corecheck.plants p on p.id = rs.plant_id ${PLANT_JOINS}`,
+      join corecheck.plants p on p.id = rs.plant_id and p.cold_stored_at is null ${PLANT_JOINS}`,
     where: (filters) => [
       // The opposite of what satisfies a requirement (COMPLIANCE_SQL).
       `rs.state not in ('valid', 'approaching_expiry')`,

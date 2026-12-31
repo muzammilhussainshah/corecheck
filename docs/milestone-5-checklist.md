@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Scope: [ITDR](ITDR.md) Milestone 5 (Weeks 11–12; Web, iOS, Android, Internal Admin Portal, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 5.2, 6, 18, 19, 20, 22, 23, 24, 25, 28 se.
 
-**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard aur Phase 3 ka user import ban gaya; agla: Phase 4 mein audit ho gaya; retention aur cold storage baqi. `[x]` wale items pichle milestones mein ban chuke hain.
+**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard aur Phase 3 ka user import ban gaya; Phase 4 mukammal; agla: Phase 5 aur 6. `[x]` wale items pichle milestones mein ban chuke hain.
 
 > `[x]` = code mein maujood. M5 acceptance mein yeh bhi dobara test honge. `(kuch bana)` = hissa maujood hai, baqi kami sath likhi hai.
 
@@ -131,13 +131,13 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 - [x] Manager ke liye **operational audit**, apni sites ke andar (Appendix C); security events alag, sirf Admin (`audit-operational.int-spec.ts`)
 - [x] AUD-003 jaanch: har zaroori event audit hota hai. Ek kami mili aur theek hui: doosre shakhs ki der se aayi submission ka inkaar ab audit hota hai
 - [x] Audit history ka export: Excel/CSV, 20,000 entries tak, khud export bhi audit hota hai
-- [ ] Retention setting (Manage › Data retention): default 2 saal, 1–10, badlao audit ho (AUD-005) — abhi nahi bana
-- [ ] Migration: `organisations.retention_years`, aur checks, defects, document versions, plants par `cold_stored_at` + index
-- [ ] Cold storage job: rozana, organisation by organisation, `ScheduleSweepService` jaisa lock; dobara chalne par nuqsan nahi; delete kabhi nahi (AUD-006)
-- [ ] Attachments aur evidence parent record ke sath (AUD-008); contributors aur history qaim (AUD-AC-02)
-- [ ] Manager/Admin: cold record dhoondna, wapas lana, export, scope ke andar (AUD-007). Sirf permission `cold_storage.retrieve` maujood hai
-- [ ] "Record moved to cold storage" ka saaf message (FRD 24.1)
-- [ ] Archived organisation par uski retention policy (IAD-009)
+- [x] Retention setting (Manage › Data retention): default 2 saal, 1–10, badlao audit ho (AUD-005); badalne se pehle dikhata hai kitne records move honge (`cold-storage.int-spec.ts`)
+- [x] Migration: `organisations.retention_years`, aur checks, defects, document versions, plants par `cold_stored_at` + index
+- [x] Cold storage job: rozana, organisation by organisation, `ScheduleSweepService` jaisa lock; dobara chalne par nuqsan nahi; delete kabhi nahi (AUD-006)
+- [x] Attachments aur evidence parent record ke sath (AUD-008); contributors aur history qaim (AUD-AC-02)
+- [x] Manager/Admin: cold record dhoondna, wapas lana, export, scope ke andar (AUD-007); wapas laya record 90 din istemal mein rehta hai
+- [x] "Record moved to cold storage" ka saaf message (FRD 24.1)
+- [x] Archived organisation par uski retention policy (IAD-009)
 
 ## Phase 5 — Organisation access aur usage (FRD 23)
 

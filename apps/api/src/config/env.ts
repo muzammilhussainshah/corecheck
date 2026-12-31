@@ -95,6 +95,11 @@ const envObject = z.object({
     .max(1440)
     .default(15),
   /**
+   * How often finished records past the retention period move to cold storage
+   * (AUD-006). 0 turns it off (tests run it themselves).
+   */
+  RETENTION_SWEEP_HOURS: z.coerce.number().int().min(0).max(168).default(24),
+  /**
    * How often queued email and push notifications are sent and waiting
    * records escalated (NTF-001, NTF-003). 0 turns it off (tests send
    * themselves).

@@ -478,7 +478,7 @@ Migration `1761700000000-checks-and-defects.ts`.
 | Background sync while the app is closed | Not added: sync runs whenever the app is open or reopened (see "When it syncs"). OS background tasks can follow if the client wants them. |
 | Staging sign-off | Run `db:migrate` on staging and set the notification variables. |
 
-## 21. Milestone 5 design (FRD 6, 18, 19)
+## 21. Milestone 5 design (FRD 6, 18, 19, 20)
 
 ### Reports
 
@@ -572,3 +572,25 @@ Migration `1761700000000-checks-and-defects.ts`.
   is itself recorded. PDF is not offered: before and after values do not fit.
 - **Refused submissions** (CHK-007) are recorded in a transaction of their own,
   because the refused request is rolled back.
+
+### Retention and cold storage (FRD 20)
+
+- **Marked, not moved.** A finished record past `organisations.retention_years`
+  (default 2, 1 to 10) gets `cold_stored_at`. Nothing is copied or deleted, so
+  answers, contributors, history and files stay attached (AUD-006, AUD-008).
+- **What is finished** is defined once, in `retention/cold-sources.ts`:
+  completed, rejected or cancelled checks with no open Defect, closed Defects,
+  archived plant with no open work, and replaced document versions. Open work,
+  plant in use and current documents never qualify.
+- **Daily run** (`RETENTION_SWEEP_HOURS`, 0 is off), under a database lock, in
+  batches of their own transactions, for every organisation including suspended
+  and archived ones (IAD-009). Each batch is recorded in the audit history.
+- **Out of everyday use.** Lists, dashboard and reports leave cold records out.
+  Opening one by link gives 409 `RECORD_IN_COLD_STORAGE` with who can retrieve
+  it (FRD 24.1); holders of `cold_storage.retrieve` can read it.
+- **Read-only.** Database triggers refuse changes to a cold record, its answers
+  and its evidence, whichever code path tries.
+- **Retrieving** clears the mark within the user's site scope, brings a plant's
+  current documents with it, and keeps the record in use for 90 days.
+- Measured on 50,000 checks (local): lists and settings under 400 ms; a first
+  run that moved 30,800 records took 30 s in the background.

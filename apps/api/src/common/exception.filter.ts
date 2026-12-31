@@ -10,6 +10,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
 import { type ApiError, ERROR_CODES, type ErrorCode } from '@corecheck/shared';
+import { COLD_STORAGE_MESSAGE } from './cold-storage.js';
 import { AppException } from './errors.js';
 
 /**
@@ -239,6 +240,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
           code: ERROR_CODES.CONFLICT,
           message:
             'This template version has just been published and can no longer change. Reload to edit a new draft.',
+        };
+      case 'CC004':
+        return {
+          statusCode: HttpStatus.CONFLICT,
+          code: ERROR_CODES.RECORD_IN_COLD_STORAGE,
+          message: `${COLD_STORAGE_MESSAGE} It cannot be changed until then.`,
         };
       case '42501':
         // Row-level security or a missing grant refused the statement. The API

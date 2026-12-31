@@ -19,6 +19,7 @@ export * from './poc.js';
 export * from './reception.js';
 export * from './reports.js';
 export * from './dashboard.js';
+export * from './retention.js';
 export * from './roles.js';
 export * from './schemas.js';
 export * from './statuses.js';

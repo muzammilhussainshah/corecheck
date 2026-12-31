@@ -25,6 +25,7 @@ import {
 } from '../audit/audit.service.js';
 import type { CustomerAuth } from '../auth/auth-context.js';
 import { Clock } from '../common/clock.js';
+import { coldCapabilities, ensureNotCold } from '../common/cold-storage.js';
 import { checkDocumentFile } from '../common/document-file.js';
 import { conflict, fieldError, forbidden, notFound } from '../common/errors.js';
 import { escapeLike, SqlParams } from '../common/sql.js';
@@ -127,7 +128,7 @@ export class DefectsService {
   ): Promise<Paginated<DefectSummary>> {
     this.require(auth, 'defects.view');
     const params = new SqlParams();
-    const where: string[] = [];
+    const where = ['d.cold_stored_at is null'];
     if (!auth.orgWideScope)
       where.push(`p.site_id = any(${params.add([...auth.siteIds])}::uuid[])`);
     if (query.status === 'active') where.push(`d.status <> 'closed'`);
@@ -174,7 +175,11 @@ export class DefectsService {
   async get(auth: CustomerAuth, id: string): Promise<DefectDetail> {
     this.require(auth, 'defects.view');
     const { defect, plant } = await this.loadVisible(auth, id);
-    return this.detail(auth, defect, plant);
+    const detail = await this.detail(auth, defect, plant);
+    return {
+      ...detail,
+      capabilities: coldCapabilities(defect, detail.capabilities),
+    };
   }
 
   async evidenceFile(auth: CustomerAuth, id: string, evidenceId: string) {
@@ -666,6 +671,7 @@ export class DefectsService {
     if (!defect) throw notFound('Defect');
     const plant = await this.db.findOneBy(PlantEntity, { id: defect.plantId });
     if (!plant || !this.plants.inScope(auth, plant.siteId)) throw notFound('Defect');
+    ensureNotCold(auth, defect);
     return { defect, plant };
   }
 
@@ -841,6 +847,7 @@ export class DefectsService {
     );
     return {
       ...summary!,
+      coldStoredAt: fresh.coldStoredAt?.toISOString() ?? null,
       answer: fresh.answer,
       answerComment: fresh.answerComment,
       sourceEvidence: sourceEvidence.map((e) => ({

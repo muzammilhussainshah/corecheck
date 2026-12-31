@@ -17,6 +17,7 @@ import { SchedulesFollowPlantStatus1762000000000 } from './1762000000000-schedul
 import { NotificationDelivery1762100000000 } from './1762100000000-notification-delivery.js';
 import { EmailSuppressions1762200000000 } from './1762200000000-email-suppressions.js';
 import { UserImports1762300000000 } from './1762300000000-user-imports.js';
+import { ColdStorage1762400000000 } from './1762400000000-cold-storage.js';
 
 /** Every migration, oldest first. Listed explicitly so the ESM build needs no globbing. */
 export const MIGRATIONS = [
@@ -39,4 +40,5 @@ export const MIGRATIONS = [
   NotificationDelivery1762100000000,
   EmailSuppressions1762200000000,
   UserImports1762300000000,
+  ColdStorage1762400000000,
 ];

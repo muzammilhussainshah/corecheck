@@ -61,6 +61,7 @@ import {
   showApiErrors,
 } from '@corecheck/ui';
 import { AppPageHeader } from '../../../../components/AppPageHeader';
+import { ColdStorageNotice } from '../../../../components/ColdStorageNotice';
 import { ComplianceBadge } from '../../../../components/plant/DocumentBadges';
 import { DocumentsTab } from '../../../../components/plant/DocumentsTab';
 import { MetersTab } from '../../../../components/plant/MetersTab';
@@ -586,6 +587,11 @@ export default function PlantProfilePage() {
         }
       />
 
+      <ColdStorageNotice
+        kind="plant"
+        id={plant.id}
+        since={plant.coldStoredAt}
+      />
       {plant.blockingDefects.length > 0 && !archived && tab !== 'defects' && (
         <Alert
           mb="md"

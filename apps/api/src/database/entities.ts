@@ -425,6 +425,9 @@ export class PlantTypeRequiredDocumentEntity {
 @Entity({ schema: SCHEMA, name: 'plants' })
 export class PlantEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
+  /** Marked and cleared only by RetentionService. */
+  @Column({ type: 'timestamptz', nullable: true, insert: false, update: false })
+  coldStoredAt!: Date | null;
   @Column('uuid') orgId!: string;
   @Column('text') assetId!: string;
   @Column('text', { nullable: true }) plantNumber!: string | null;
@@ -484,6 +487,9 @@ export class PlantDocumentEntity {
 @Entity({ schema: SCHEMA, name: 'plant_document_versions' })
 export class PlantDocumentVersionEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
+  /** Marked and cleared only by RetentionService. */
+  @Column({ type: 'timestamptz', nullable: true, insert: false, update: false })
+  coldStoredAt!: Date | null;
   @Column('uuid') orgId!: string;
   @Column('uuid') documentId!: string;
   @Column('integer') version!: number;
@@ -729,6 +735,9 @@ export class CheckScheduleEntity {
 @Entity({ schema: SCHEMA, name: 'checks' })
 export class CheckEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
+  /** Marked and cleared only by RetentionService. */
+  @Column({ type: 'timestamptz', nullable: true, insert: false, update: false })
+  coldStoredAt!: Date | null;
   @Column('uuid') orgId!: string;
   /** Numbered by the database on insert. */
   @Column({ type: 'integer', insert: false, update: false }) refNo!: number;
@@ -840,6 +849,9 @@ export class CheckSubmissionEntity {
 @Entity({ schema: SCHEMA, name: 'defects' })
 export class DefectEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
+  /** Marked and cleared only by RetentionService. */
+  @Column({ type: 'timestamptz', nullable: true, insert: false, update: false })
+  coldStoredAt!: Date | null;
   @Column('uuid') orgId!: string;
   @Column({ type: 'integer', insert: false, update: false }) refNo!: number;
   @Column('uuid') plantId!: string;

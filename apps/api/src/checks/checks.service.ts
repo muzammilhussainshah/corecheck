@@ -36,6 +36,7 @@ import {
   valueProblem,
 } from '../common/answers.js';
 import { Clock } from '../common/clock.js';
+import { coldCapabilities, ensureNotCold } from '../common/cold-storage.js';
 import { checkDocumentFile } from '../common/document-file.js';
 import {
   conflict,
@@ -164,7 +165,7 @@ export class ChecksService {
     this.require(auth, 'checks.view');
     const today = await this.compliance.today();
     const params = new SqlParams();
-    const where: string[] = [];
+    const where = ['c.cold_stored_at is null'];
     if (!auth.orgWideScope)
       where.push(`p.site_id = any(${params.add([...auth.siteIds])}::uuid[])`);
     // Added only when used: PostgreSQL cannot type an unused parameter.
@@ -261,7 +262,12 @@ export class ChecksService {
 
   async get(auth: CustomerAuth, id: string): Promise<CheckDetail> {
     this.require(auth, 'checks.view');
-    return this.detail(auth, await this.loadVisible(auth, id));
+    const loaded = await this.loadVisible(auth, id);
+    const detail = await this.detail(auth, loaded);
+    return {
+      ...detail,
+      capabilities: coldCapabilities(loaded.check, detail.capabilities, ['export']),
+    };
   }
 
   /** Work counts within the user's scope, for the dashboard. */
@@ -1140,6 +1146,7 @@ export class ChecksService {
     if (!check) throw notFound('Check');
     const plant = await this.db.findOneBy(PlantEntity, { id: check.plantId });
     if (!plant || !this.plants.inScope(auth, plant.siteId)) throw notFound('Check');
+    ensureNotCold(auth, check);
     const version = await this.db.findOneByOrFail(CheckTemplateVersionEntity, {
       id: check.templateVersionId,
     });
@@ -1247,6 +1254,7 @@ export class ChecksService {
       | 'cancelledBy'
       | 'cancelReason'
       | 'overdueNotifiedAt'
+      | 'coldStoredAt'
       | 'outcomeReasons'
       | 'createdAt'
       | 'updatedAt'
@@ -1700,6 +1708,7 @@ export class ChecksService {
     const open = OPEN.includes(check.status);
     return {
       ...summary!,
+      coldStoredAt: check.coldStoredAt?.toISOString() ?? null,
       questions: loaded.version.questions,
       answers: answers.map(toAnswer),
       evidence: evidence.map((e) => ({

@@ -296,6 +296,7 @@ export interface PlantSummary {
 export type CustomValue = string | number;
 
 export interface PlantDetail extends PlantSummary {
+  coldStoredAt: string | null;
   disciplines: IdName[];
   /** Keyed by custom field id (PLT-008). */
   customValues: Record<string, CustomValue>;
@@ -357,6 +358,8 @@ export interface PlantSaved {
 /** One upload of a document; replacing a document adds a version (DOC-007). */
 export interface DocumentVersion {
   id: string;
+  /** Set while the version is in cold storage (AUD-008). */
+  coldStoredAt: string | null;
   version: number;
   reference: string | null;
   issuedOn: string | null;
@@ -939,6 +942,8 @@ export interface CheckSubmission {
 }
 
 export interface CheckDetail extends CheckSummary {
+  /** Set while the check is in cold storage, where it is read-only. */
+  coldStoredAt: string | null;
   /** The questions of the version this check uses (CHK-002). */
   questions: TemplateQuestion[];
   answers: CheckAnswer[];
@@ -1015,6 +1020,7 @@ export interface DefectEvidence {
 }
 
 export interface DefectDetail extends DefectSummary {
+  coldStoredAt: string | null;
   answer: AnswerValue;
   answerComment: string | null;
   /** The evidence given with the failed answer. */

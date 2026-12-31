@@ -28,6 +28,7 @@ import { PLANT_ATTENTION_SQL } from './plant-attention.js';
 import { PlantStatusEvents } from './plant-status-events.js';
 import { type CustomerAuth, fullName } from '../auth/auth-context.js';
 import { Clock } from '../common/clock.js';
+import { coldCapabilities, ensureNotCold } from '../common/cold-storage.js';
 import {
   AppException,
   conflict,
@@ -222,7 +223,12 @@ export class PlantsService {
   }
 
   async get(auth: CustomerAuth, id: string): Promise<PlantDetail> {
-    return this.detail(auth, await this.loadVisible(auth, id));
+    const plant = await this.loadVisible(auth, id);
+    const detail = await this.detail(auth, plant);
+    return {
+      ...detail,
+      capabilities: coldCapabilities(plant, detail.capabilities),
+    };
   }
 
   /**
@@ -673,6 +679,7 @@ export class PlantsService {
   async loadVisible(auth: CustomerAuth, id: string): Promise<PlantEntity> {
     const plant = await this.db.findOneBy(PlantEntity, { id });
     if (!plant || !this.inScope(auth, plant.siteId)) throw notFound('Plant');
+    ensureNotCold(auth, plant);
     return plant;
   }
 
@@ -734,7 +741,10 @@ export class PlantsService {
     query: ListFilters,
     params: SqlParams,
   ): string {
-    const where = [this.scopeCondition(auth, params)];
+    const where = [
+      this.scopeCondition(auth, params),
+      'p.cold_stored_at is null',
+    ];
     if (query.status === 'archived') {
       where.push('p.archived_at is not null');
     } else {
@@ -1127,6 +1137,7 @@ export class PlantsService {
       plant.complianceOverrideUntil >= (await this.compliance.today());
     return {
       ...toSummary(row!),
+      coldStoredAt: plant.coldStoredAt?.toISOString() ?? null,
       disciplines,
       customValues: plant.customValues,
       statusNote: plant.statusNote,

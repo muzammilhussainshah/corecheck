@@ -84,7 +84,7 @@ export class DashboardService {
           where e.entity_type = 'plant'
             and e.action in ('plant.restricted', 'plant.returned_to_service',
                              'plant.approved', 'plant.defect_override')
-            and ${scope(changes)}
+            and p.cold_stored_at is null and ${scope(changes)}
           order by e.occurred_at desc
           limit 6`,
         changes.values,
@@ -187,7 +187,7 @@ export class DashboardService {
            join corecheck.check_template_versions v on v.id = c.template_version_id
            join corecheck.check_templates tp on tp.id = v.template_id
            left join corecheck.users u on u.id = c.submitted_by
-          where c.status = 'completed' and ${scope(recent)}
+          where c.status = 'completed' and c.cold_stored_at is null and ${scope(recent)}
             ${personal ? `and c.submitted_by = ${recent.add(auth.userId)}` : ''}
           order by c.completed_at desc
           limit 6`,

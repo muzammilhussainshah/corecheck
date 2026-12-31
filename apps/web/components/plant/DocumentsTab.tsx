@@ -469,6 +469,7 @@ function DocumentCard({
                     {version.fileName} ·{' '}
                     {formatDateTime(version.uploadedAt, tz)} by{' '}
                     {version.uploadedBy} · {verificationText(version, tz)}
+                    {version.coldStoredAt && ' · In cold storage'}
                   </Text>
                   <Anchor
                     component="button"

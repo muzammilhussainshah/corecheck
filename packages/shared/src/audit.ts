@@ -167,6 +167,12 @@ export const AUDIT_ACTIONS = {
 
   'audit.exported': 'Audit history exported',
 
+  // Retention and cold storage (AUD-005..007)
+  'retention.changed': 'Data retention changed',
+  'cold_storage.moved': 'Records moved to cold storage',
+  'cold_storage.retrieved': 'Record retrieved from cold storage',
+  'cold_storage.exported': 'Cold storage exported',
+
   // Internal provisioning (IAD-004)
   'organisation.created': 'Organisation created',
   'organisation.updated': 'Organisation updated',
@@ -228,6 +234,8 @@ export const AUDIT_CATEGORIES = [
   { key: 'staff', label: 'CoreCheck staff', view: 'platform' },
   { key: 'poc', label: 'Offline sync', view: 'security' },
   { key: 'audit', label: 'Audit exports', view: 'security' },
+  { key: 'retention', label: 'Data retention', view: 'security' },
+  { key: 'cold_storage', label: 'Cold storage', view: 'operational' },
 ] as const;
 
 export const auditActionLabel = (action: string): string =>

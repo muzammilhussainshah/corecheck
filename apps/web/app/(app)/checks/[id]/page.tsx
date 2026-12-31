@@ -52,6 +52,7 @@ import {
   Pill,
 } from '@corecheck/ui';
 import { AppPageHeader } from '../../../../components/AppPageHeader';
+import { ColdStorageNotice } from '../../../../components/ColdStorageNotice';
 import { AnswerInput, showValue } from '../../../../components/checks/AnswerInput';
 import {
   type AssigneeValues,
@@ -620,6 +621,7 @@ export default function CheckPage() {
           </>
         }
       />
+      <ColdStorageNotice kind="check" id={check.id} since={check.coldStoredAt} />
       <Stack>
         {check.status === 'scheduled' && (
           <Alert color="blue">This check opens on {formatDate(check.availableOn, tz)}.</Alert>

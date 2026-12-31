@@ -42,6 +42,7 @@ import {
   formatDateTime,
 } from '@corecheck/ui';
 import { AppPageHeader } from '../../../../components/AppPageHeader';
+import { ColdStorageNotice } from '../../../../components/ColdStorageNotice';
 import { showValue } from '../../../../components/checks/AnswerInput';
 import {
   CheckStatusBadge,
@@ -410,6 +411,7 @@ export default function DefectPage() {
           </>
         }
       />
+      <ColdStorageNotice kind="defect" id={defect.id} since={defect.coldStoredAt} />
       <Stack>
         {failure && <Alert color="red">{failure}</Alert>}
         {defect.status !== 'closed' && defect.closeBlockers.length > 0 && (

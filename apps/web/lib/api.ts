@@ -3,6 +3,8 @@ import {
   type ApiError,
   type Area,
   type AuditEvent,
+  type ColdKind,
+  type ColdRecord,
   type ChangePinInput,
   type CreateAreaInput,
   type CreateDisciplineInput,
@@ -15,6 +17,7 @@ import {
   type DuplicateRoleInput,
   ERROR_CODES,
   type ListAuditQuery,
+  type ListColdQuery,
   type ListNotificationDeliveriesQuery,
   type NotificationDelivery,
   type NotificationKind,
@@ -27,6 +30,7 @@ import {
   type LoginResponse,
   type MeResponse,
   type Paginated,
+  type RetentionSettings,
   type PocCheck,
   type PocCreateCheckInput,
   type AssignCheckInput,
@@ -180,6 +184,7 @@ export const api = createApi({
     'Work',
     'TemplateImport',
     'UserImport',
+    'Retention',
   ],
   endpoints: (build) => ({
     // ------------------------------------------------------------ session
@@ -1139,6 +1144,47 @@ export const api = createApi({
       providesTags: ['Audit'],
     }),
 
+    // ------------------------------------------ retention and cold storage
+    retention: build.query<RetentionSettings, { years?: number }>({
+      query: (params) => ({
+        url: '/retention',
+        params: cleanParams({ ...params }),
+      }),
+      providesTags: ['Retention'],
+    }),
+    setRetention: build.mutation<RetentionSettings, { years: number }>({
+      query: (body) => ({
+        url: '/retention',
+        method: 'PUT',
+        body,
+        toast: 'Data retention saved',
+      }),
+      invalidatesTags: ['Retention', 'Audit'],
+    }),
+    coldStorage: build.query<Paginated<ColdRecord>, ListColdQuery>({
+      query: (params) => ({
+        url: '/cold-storage',
+        params: cleanParams({ ...params }),
+      }),
+      providesTags: ['Retention'],
+    }),
+    retrieveColdRecord: build.mutation<void, { kind: ColdKind; id: string }>({
+      query: ({ kind, id }) => ({
+        url: `/cold-storage/${kind}/${id}/retrieve`,
+        method: 'POST',
+        toast: 'Record retrieved',
+      }),
+      invalidatesTags: [
+        'Retention',
+        'Audit',
+        'Check',
+        'Defect',
+        'Plant',
+        'Document',
+        'Work',
+      ],
+    }),
+
     // ------------------------------------------------- offline sync (PoC)
     pocChecks: build.query<PocPullResponse, void>({
       query: () => ({ url: '/poc/sync' }),
@@ -1265,6 +1311,10 @@ export const {
   useRecordMeterReadingMutation,
   useCorrectMeterReadingMutation,
   useAuditEventsQuery,
+  useRetentionQuery,
+  useSetRetentionMutation,
+  useColdStorageQuery,
+  useRetrieveColdRecordMutation,
   usePocChecksQuery,
   useCreatePocCheckMutation,
 } = api;

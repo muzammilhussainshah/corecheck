@@ -24,7 +24,7 @@ import { AuditService, userActor } from '../audit/audit.service.js';
 import type { CustomerAuth } from '../auth/auth-context.js';
 import { Clock, dateInTimeZone } from '../common/clock.js';
 import { isSeatLimitError } from '../common/db-errors.js';
-import { conflict, fieldError, forbidden, notFound } from '../common/errors.js';
+import { conflict, fieldError, notFound } from '../common/errors.js';
 import { readTable } from '../common/spreadsheet.js';
 import { TenantDb } from '../database/db-context.js';
 import { UserImportEntity, UserImportRowEntity } from '../database/entities.js';

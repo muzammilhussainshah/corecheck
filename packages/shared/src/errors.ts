@@ -66,6 +66,9 @@ export const ERROR_CODES = {
   RECEPTION_APPROVAL_REQUIRED: 'RECEPTION_APPROVAL_REQUIRED',
   INCOMPLETE_SUBMISSION: 'INCOMPLETE_SUBMISSION',
 
+  /** Past the retention period; must be retrieved before use (FRD 24.1). */
+  RECORD_IN_COLD_STORAGE: 'RECORD_IN_COLD_STORAGE',
+
   // Checks and Defects
   /** The user completed or answered this verification (DFW-006). */
   SEPARATION_REQUIRED: 'SEPARATION_REQUIRED',
