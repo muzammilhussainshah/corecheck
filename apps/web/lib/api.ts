@@ -46,6 +46,9 @@ import {
   type SaveCheckAnswersInput,
   type TemplatePurpose,
   type TemplateImportDetail,
+  type UserImportCommit,
+  type UserImportDetail,
+  type UserImportSummary,
   type TemplateImportSummary,
   type UpdateScheduleInput,
   type WorkSummary,
@@ -176,6 +179,7 @@ export const api = createApi({
     'NotificationSettings',
     'Work',
     'TemplateImport',
+    'UserImport',
   ],
   endpoints: (build) => ({
     // ------------------------------------------------------------ session
@@ -226,6 +230,37 @@ export const api = createApi({
     createUser: build.mutation<UserWithCredentials, CreateUserInput>({
       query: (body) => ({ url: '/users', method: 'POST', body }),
       invalidatesTags: ['User', 'Seat', 'Role', 'Team', 'Discipline'],
+    }),
+    userImports: build.query<UserImportSummary[], void>({
+      query: () => ({ url: '/user-imports' }),
+      providesTags: ['UserImport'],
+    }),
+    userImport: build.query<UserImportDetail, string>({
+      query: (id) => ({ url: `/user-imports/${id}` }),
+      providesTags: ['UserImport', 'Seat'],
+    }),
+    uploadUserImport: build.mutation<UserImportDetail, FormData>({
+      query: (form) => ({ url: '/user-imports', method: 'POST', body: form }),
+      invalidatesTags: ['UserImport'],
+    }),
+    updateUserImportRow: build.mutation<
+      UserImportDetail,
+      { importId: string; rowId: string } & UpdateImportRowInput
+    >({
+      query: ({ importId, rowId, ...body }) => ({
+        url: `/user-imports/${importId}/rows/${rowId}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['UserImport'],
+    }),
+    /** One batch; the page repeats it while users remain. */
+    commitUserImport: build.mutation<UserImportCommit, string>({
+      query: (id) => ({ url: `/user-imports/${id}/commit`, method: 'POST' }),
+      invalidatesTags: (result) =>
+        result?.remaining && result.created.length
+          ? []
+          : ['UserImport', 'User', 'Seat', 'Role', 'Team', 'Discipline'],
     }),
     updateUser: build.mutation<UserDetail, { id: string } & UpdateUserInput>({
       query: ({ id, ...body }) => ({
@@ -1216,6 +1251,11 @@ export const {
   useReceptionActionMutation,
   usePlantSettingsQuery,
   useSavePlantSettingsMutation,
+  useUserImportsQuery,
+  useUserImportQuery,
+  useUploadUserImportMutation,
+  useUpdateUserImportRowMutation,
+  useCommitUserImportMutation,
   usePlantImportsQuery,
   usePlantImportQuery,
   useUploadPlantImportMutation,

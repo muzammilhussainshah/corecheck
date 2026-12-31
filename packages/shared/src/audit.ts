@@ -13,6 +13,7 @@ export const AUDIT_ACTIONS = {
   'auth.pin.changed': 'PIN changed',
 
   // User administration (ROL-006, SEC-004)
+  'user.imported': 'Users imported',
   'user.created': 'User created',
   'user.updated': 'User details updated',
   'user.role.changed': 'Role changed',

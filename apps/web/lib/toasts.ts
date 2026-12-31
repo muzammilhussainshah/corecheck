@@ -84,6 +84,9 @@ export const SUCCESS_MESSAGES: Record<string, SuccessMessage> = {
       : 'Row checked again.',
   commitPlantImport: (_arg, result) =>
     `${result.counts.imported} plant imported so far.`,
+  uploadUserImport: 'File checked. Review the rows below.',
+  updateUserImportRow: (arg) =>
+    arg.skipped ? 'Row left out.' : 'Row checked again.',
   recordMeterReading: 'Reading saved.',
   correctMeterReading: 'Reading corrected. The original stays in the history.',
   createPocCheck: 'Check created.',

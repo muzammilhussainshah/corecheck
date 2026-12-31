@@ -2,12 +2,10 @@ import type { ErrorCode } from './errors.js';
 import type { PermissionCode } from './permissions.js';
 import type { ImportRowStatus } from './plant-import.js';
 import type { TemplateImportRowStatus } from './template-import.js';
+import type { UserImportColumn } from './user-import.js';
 import type { PocCheckStatus, PocQuestionKey } from './poc.js';
 import type { AnswerValue, TemplateQuestion } from './reception.js';
-import type {
-  TemplateEligibility,
-  TemplateRecurrence,
-} from './schemas.js';
+import type { TemplateEligibility, TemplateRecurrence } from './schemas.js';
 import type { StandardRoleKey } from './roles.js';
 import type {
   ApprovalMode,
@@ -788,6 +786,42 @@ export interface PlantImportDetail extends PlantImportSummary {
   rows: PlantImportRow[];
 }
 
+// ----------------------------------------------------------- user import
+
+export type UserImportSummary = PlantImportSummary;
+
+export interface UserImportRow {
+  id: string;
+  /** The row in the uploaded spreadsheet. */
+  rowNumber: number;
+  data: Partial<Record<UserImportColumn, string>>;
+  status: ImportRowStatus;
+  problems: string[];
+  warnings: string[];
+  confirmed: boolean;
+  /** The user this row created. */
+  user: (IdName & { username: string }) | null;
+}
+
+export interface UserImportDetail extends UserImportSummary {
+  columns: Array<{ key: UserImportColumn; label: string; required: boolean }>;
+  rows: UserImportRow[];
+  /** Free seats, and how many the ready rows would take (IAD-005). */
+  seats: { available: number; needed: number };
+}
+
+/** One batch of created users; the only time their PINs are given. */
+export interface UserImportCommit {
+  created: Array<{
+    rowNumber: number;
+    name: string;
+    role: string;
+    credentials: IssuedCredentials;
+  }>;
+  /** Ready rows still to be created: commit again. */
+  remaining: number;
+}
+
 // ------------------------------------------------- schedules and checks
 
 export interface CheckAssignee {
@@ -833,7 +867,12 @@ export interface CheckSchedule {
   lastCompletedAt: string | null;
   createdBy: string;
   createdAt: string;
-  capabilities: { edit: boolean; pause: boolean; resume: boolean; end: boolean };
+  capabilities: {
+    edit: boolean;
+    pause: boolean;
+    resume: boolean;
+    end: boolean;
+  };
 }
 
 export interface CheckSummary {
@@ -1171,7 +1210,12 @@ export interface DashboardWorkload {
 }
 
 export interface DashboardSummary {
-  period: { today: string; weekEnd: string; monthEnd: string; recentFrom: string };
+  period: {
+    today: string;
+    weekEnd: string;
+    monthEnd: string;
+    recentFrom: string;
+  };
   /**
    * For someone who does checks rather than reviews them: their own work
    * comes first and "recently completed" is what they completed (FRD 6.2).

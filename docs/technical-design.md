@@ -478,7 +478,7 @@ Migration `1761700000000-checks-and-defects.ts`.
 | Background sync while the app is closed | Not added: sync runs whenever the app is open or reopened (see "When it syncs"). OS background tasks can follow if the client wants them. |
 | Staging sign-off | Run `db:migrate` on staging and set the notification variables. |
 
-## 21. Milestone 5 design (FRD 18)
+## 21. Milestone 5 design (FRD 6, 18, 19)
 
 ### Reports
 
@@ -533,3 +533,26 @@ Migration `1761700000000-checks-and-defects.ts`.
   duplicate counts only against plant that is not archived, so archiving one
   settles it. Plant is not assigned to people, so "assigned plant" is the plant
   at the user's sites.
+
+### User import (FRD 19.3)
+
+- **Same flow as plant import**: template, preview, correction in the app,
+  import of the ready rows, CSV report of the rest. At most 500 users a file.
+  Email is an optional extra column beyond IUS-001.
+- **Same rules as the Add User form.** Rows are created by
+  `UsersService.create`, so role privilege, site scope and seats cannot differ
+  from adding one user. As on that form, any active team or discipline may be
+  assigned; only roles and sites are limited by who is importing.
+- **Every change rechecks the whole file**, because leaving out or correcting
+  one row can free an email or name for another. A name already in use warns and
+  needs confirming; an email already in use rejects the row.
+- **Temporary PINs** are only in the commit response (`no-store`). They are
+  never saved with the import, so the page keeps them open until the user says
+  they are saved. A lost PIN is replaced with Reset PIN.
+- **Batches.** Hashing a PIN takes about 0.1 s by design, so one commit creates
+  at most 20 users and returns how many remain; the page repeats it. If a batch
+  fails, the PINs already received stay on screen.
+- **Seats.** When none is free, active rows stay Ready with the reason, and
+  Inactive rows still go in. The refusal is audited once per file.
+- **Who sees an import.** Files name people, so a user limited to their own
+  sites sees only the files they uploaded; organisation-wide roles see all.

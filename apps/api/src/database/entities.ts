@@ -18,6 +18,7 @@ import type {
   SeparationRule,
   TemplateEligibility,
   TemplateImportRowStatus,
+  UserImportColumn,
   TemplateRecurrence,
   ClientType,
   CustomFieldType,
@@ -990,6 +991,30 @@ export class TemplateImportRowEntity {
   @Column('uuid', { nullable: true }) templateId!: string | null;
 }
 
+@Entity({ schema: SCHEMA, name: 'user_imports' })
+export class UserImportEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column('uuid') orgId!: string;
+  @Column('text') fileName!: string;
+  @Column('uuid') createdBy!: string;
+  @Column({ type: 'timestamptz', insert: false, update: false })
+  createdAt!: Date;
+}
+
+@Entity({ schema: SCHEMA, name: 'user_import_rows' })
+export class UserImportRowEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column('uuid') orgId!: string;
+  @Column('uuid') importId!: string;
+  @Column('integer') rowNumber!: number;
+  @Column('jsonb') data!: Partial<Record<UserImportColumn, string>>;
+  @Column('text') status!: ImportRowStatus;
+  @Column('jsonb') problems!: string[];
+  @Column('jsonb') warnings!: string[];
+  @Column('boolean') confirmed!: boolean;
+  @Column('uuid', { nullable: true }) userId!: string | null;
+}
+
 export const ENTITIES = [
   OrganisationEntity,
   RoleEntity,
@@ -1047,4 +1072,6 @@ export const ENTITIES = [
   DevicePushTokenEntity,
   TemplateImportEntity,
   TemplateImportRowEntity,
+  UserImportEntity,
+  UserImportRowEntity,
 ];

@@ -247,6 +247,7 @@ export class UsersService {
   async create(
     auth: CustomerAuth,
     input: CreateBody,
+    status: 'active' | 'inactive' = 'active',
   ): Promise<UserWithCredentials> {
     const actor = actorFrom(auth);
     const role = await this.loadRole(input.roleId);
@@ -280,7 +281,7 @@ export class UsersService {
     const temporary = await issueTemporaryPin(this.hasher, this.clock.now());
     let created: { id: string; username: string };
     try {
-      created = await this.insertUser(input, role.id, temporary);
+      created = await this.insertUser(input, role.id, status, temporary);
     } catch (error) {
       if (isSeatLimitError(error)) await this.recordSeatLimitReached(auth);
       throw error;
@@ -301,6 +302,7 @@ export class UsersService {
         username: created.username,
         email: input.email ?? null,
         role: role.name,
+        status,
         ...(await this.scopeSnapshot(scope)),
       },
     });
@@ -679,6 +681,7 @@ export class UsersService {
   private async insertUser(
     input: CreateBody,
     roleId: string,
+    status: 'active' | 'inactive',
     temporary: Awaited<ReturnType<typeof issueTemporaryPin>>,
   ): Promise<{ id: string; username: string }> {
     for (let attempt = 1; ; attempt += 1) {
@@ -696,7 +699,7 @@ export class UsersService {
           username,
           email: input.email ?? null,
           roleId,
-          status: 'active',
+          status,
           ...temporaryPinColumns(temporary),
         });
         await this.db.query('release savepoint insert_user');

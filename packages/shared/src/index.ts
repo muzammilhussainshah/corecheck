@@ -23,4 +23,5 @@ export * from './roles.js';
 export * from './schemas.js';
 export * from './statuses.js';
 export * from './template-import.js';
+export * from './user-import.js';
 export * from './people.js';

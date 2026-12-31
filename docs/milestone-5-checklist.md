@@ -3,7 +3,7 @@
 Har kaam mukammal hone par yahan `[x]` lagta hai. `🔄` = abhi chal raha hai.
 Scope: [ITDR](ITDR.md) Milestone 5 (Weeks 11–12; Web, iOS, Android, Internal Admin Portal, Backend). Tafseel [FRD](CoreCheck-FRD-v1.0.docx) sections 5.2, 6, 18, 19, 20, 22, 23, 24, 25, 28 se.
 
-**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard ban gaya; agla: Phase 3 user import. `[x]` wale items pichle milestones mein ban chuke hain.
+**Abhi:** Plan aur faisle tayyar (2026-12-29); app 5 roles se chala kar dekhi. Phase 0 mukammal (sirf GitHub par CI ka pehla run baqi); Phase 1 ki 16 reports aur Phase 2 ka dashboard aur Phase 3 ka user import ban gaya; agla: Phase 4 audit, retention aur cold storage. `[x]` wale items pichle milestones mein ban chuke hain.
 
 > `[x]` = code mein maujood. M5 acceptance mein yeh bhi dobara test honge. `(kuch bana)` = hissa maujood hai, baqi kami sath likhi hai.
 
@@ -114,14 +114,14 @@ Abhi `/reports` page placeholder hai. Permissions `reports.view` / `reports.expo
 
 - [x] Plant import: template, preview, in-app correction, valid rows commit, report, duplicates (`imports.int-spec.ts`)
 - [x] Check template import: sirf Draft banta hai (`template-imports.int-spec.ts`)
-- [ ] **User import** (IUS-001 to IUS-004) — abhi nahi bana:
-  - [ ] Excel/CSV template: role, sites, teams, disciplines ki allowed values (IMP-002)
-  - [ ] Preview, app mein correction, valid rows commit, error report (IMP-003 to IMP-006)
-  - [ ] Username + temporary PIN khud bane aur admin ko ek dafa milen (IUS-002)
-  - [ ] Ghalat ya bina ijazat role/site/team/discipline par row reject (IUS-003)
-  - [ ] Manager privileged role na de sake (IUS-004)
-  - [ ] Seat limit se zyada active users na banen (IAD-005)
-- [ ] IMP-007 jaanch: importer, waqt, file, row outcomes aur bane hue record IDs teeno imports mein
+- [x] **User import** (IUS-001 to IUS-004, `user-imports.int-spec.ts`):
+  - [x] Excel/CSV template: role, sites, teams, disciplines ki allowed values (IMP-002)
+  - [x] Preview, app mein correction, valid rows commit, error report (IMP-003 to IMP-006)
+  - [x] Username + temporary PIN khud bane aur admin ko ek dafa milen (IUS-002)
+  - [x] Ghalat ya bina ijazat role/site/team/discipline par row reject (IUS-003)
+  - [x] Manager privileged role na de sake (IUS-004)
+  - [x] Seat limit se zyada active users na banen (IAD-005)
+- [x] IMP-007 jaanch: importer, waqt, file, row outcomes aur bane hue record IDs teeno imports mein (row par `plant_id` / `template_id` / `user_id`)
 
 ## Phase 4 — Audit, retention aur cold storage (FRD 20)
 

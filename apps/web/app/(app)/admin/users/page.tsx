@@ -14,6 +14,7 @@ import {
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import {
   IconDotsVertical,
+  IconFileImport,
   IconKey,
   IconLock,
   IconLockOpen,
@@ -363,13 +364,22 @@ export default function UsersPage() {
         }
         actions={
           can('users.manage') && (
-            <Button
-              leftSection={<IconPlus size={16} />}
-              onClick={() => router.push('/admin/users/new')}
-              disabled={seats?.available === 0}
-            >
-              Add New User
-            </Button>
+            <Group gap="sm">
+              <Button
+                variant="default"
+                leftSection={<IconFileImport size={16} />}
+                onClick={() => router.push('/admin/users/import')}
+              >
+                Import
+              </Button>
+              <Button
+                leftSection={<IconPlus size={16} />}
+                onClick={() => router.push('/admin/users/new')}
+                disabled={seats?.available === 0}
+              >
+                Add New User
+              </Button>
+            </Group>
           )
         }
       />

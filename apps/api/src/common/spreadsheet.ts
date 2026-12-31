@@ -40,7 +40,8 @@ export const cellText = (value: ExcelJS.CellValue): string => {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value === 'object') {
     if ('result' in value) return cellText(value.result as ExcelJS.CellValue);
-    if ('text' in value) return String(value.text);
+    // A link's text (an email address, say) may itself be formatted.
+    if ('text' in value) return cellText(value.text as ExcelJS.CellValue);
     if ('richText' in value)
       return value.richText.map((part) => part.text).join('');
     return '';

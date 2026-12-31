@@ -16,6 +16,7 @@ import { CheckEvidenceClientId1761900000000 } from './1761900000000-check-eviden
 import { SchedulesFollowPlantStatus1762000000000 } from './1762000000000-schedules-follow-plant-status.js';
 import { NotificationDelivery1762100000000 } from './1762100000000-notification-delivery.js';
 import { EmailSuppressions1762200000000 } from './1762200000000-email-suppressions.js';
+import { UserImports1762300000000 } from './1762300000000-user-imports.js';
 
 /** Every migration, oldest first. Listed explicitly so the ESM build needs no globbing. */
 export const MIGRATIONS = [
@@ -37,4 +38,5 @@ export const MIGRATIONS = [
   SchedulesFollowPlantStatus1762000000000,
   NotificationDelivery1762100000000,
   EmailSuppressions1762200000000,
+  UserImports1762300000000,
 ];
